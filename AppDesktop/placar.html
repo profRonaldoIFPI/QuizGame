@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game - Placar Final</title>
+  <!-- Folha de estilos modular e desacoplada -->
+  <link rel="stylesheet" href="placar.css" />
+</head>
+
+<body>
+  <!-- Canvas para a animação balística dos confetes -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Contêiner principal com o resultado da partida -->
+  <div class="container-placar">
+    <!-- Título com o time vencedor -->
+    <h1 id="titulo-vencedor">Carregando Placar...</h1>
+
+    <!-- Selo explicativo com o critério de vitória ou desempate -->
+    <div id="subtitulo-criterio" class="badge-criterio">Resultado da Partida</div>
+
+    <!-- Exibição do placar gigante e estatísticas por equipe -->
+    <div class="placar-wrapper">
+      <!-- Cartão do Time Vermelho -->
+      <div class="card-equipe vermelho">
+        <!-- <h2>Time Vermelho</h2> -->
+        <span id="placar-vermelho" class="pontuacao-grande">0</span>
+        <div class="stats-card">
+          <span>⏱️ Resposta: <strong id="tempo-resp-vermelho">0s</strong></span>
+          <span>❌ Erros: <strong id="erros-vermelho">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Separador central -->
+      <div class="separador-x">X</div>
+
+      <!-- Cartão do Time Azul -->
+      <div class="card-equipe azul">
+        <!-- <h2>Time Azul</h2> -->
+        <span id="placar-azul" class="pontuacao-grande">0</span>
+        <div class="stats-card">
+          <span>⏱️ Resposta: <strong id="tempo-resp-azul">0s</strong></span>
+          <span>❌ Erros: <strong id="erros-azul">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tempo total decorrido na partida -->
+    <div class="info-jogo">
+      <p>Tempo total de jogo:</p>
+      <span id="tempo-jogo">00:00</span>
+    </div>
+
+    <!-- Botões de ação para jogar novamente ou retornar à tela inicial -->
+    <div class="acoes-placar">
+      <button id="btn-jogar-novamente" class="btn-placar btn-primario">🔄 Jogar Novamente</button>
+      <button id="btn-voltar-inicio" class="btn-placar btn-secundario">🏠 Voltar ao Início</button>
+    </div>
+  </div>
+
+  <!-- Gerenciador de áudio e script de regras de desempate e animação -->
+  <script src="audio.js"></script>
+  <script src="placar.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <main>
+    <div class="pergunta">
+      <p>Carregando pergunta...</p>
+    </div>
+    <div class="respostas">
+      <ol>
+        <li><a href="#">Alternativa A</a></li>
+        <li><a href="#">Alternativa B</a></li>
+        <li><a href="#">Alternativa C</a></li>
+        <li><a href="#">Alternativa D</a></li>
+      </ol>
+    </div>
+    <div class="tempo">
+      <p id="relogio">30</p>
+    </div>
+    <div class="botoes">
+      <button>Confirma a resposta</button>
+      <button>Próxima pergunta</button>
+    </div>
+  </main>
+  <footer>
+    <div class="placar">
+      <p>Placar:</p>
+      <p class="pontos vermelho" title="Clique esq: +1 | Clique dir: -1">0</p>
+      <p>X</p>
+      <p class="pontos azul" title="Clique esq: +1 | Clique dir: -1">0</p>
+    </div>
+    <div class="tempo-partida">
+      <p>Tempo de jogo:</p>
+      <p id="cronometro-geral">00:00</p>
+    </div>
+    <div class="status-rodape">
+      <span id="badge-serial" class="badge-info">⌨️ Simulação (V/A)</span>
+      <span id="badge-som" class="badge-info clicavel" title="Clique para ativar/desativar som (M)">🔊 Som: ON</span>
+    </div>
+  </footer>
+
+  <script src="audio.js"></script>
+  <script src="renderer.js"></script>
+</body>
+
+</html>

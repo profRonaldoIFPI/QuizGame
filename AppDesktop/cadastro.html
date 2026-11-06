@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro de Questões - Quiz Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="padrao">
+  <header class="header-cadastro">
+    <ul class="header-cadastro-lista">
+      <li>
+        <a href="index.html" class="link-voltar">← Voltar ao Jogo</a>
+      </li>
+      <li class="header-cadastro-titulo">
+        Painel do Apresentador
+      </li>
+    </ul>
+  </header>
+
+  <main class="layout-cadastro">
+    <!-- Título do Formulário -->
+    <div class="pergunta titulo-area">
+      <h2>Cadastrar Nova Questão</h2>
+      <p class="subtitulo-cadastro">
+        Preencha a pergunta, as quatro alternativas e selecione a resposta correta.
+      </p>
+    </div>
+
+    <!-- Área do Formulário -->
+    <div class="formulario-area">
+      <form id="form-cadastro">
+        <!-- Pergunta -->
+        <div class="form-group">
+          <label for="campo-pergunta">Texto da Pergunta:</label>
+          <textarea id="campo-pergunta" placeholder="Digite aqui o enunciado da questão..." required></textarea>
+        </div>
+
+        <!-- Alternativas -->
+        <div class="form-group">
+          <label>Alternativas (Selecione a correta no botão ao lado):</label>
+          <div class="form-grid">
+
+            <!-- Alternativa A (Índice 0) -->
+            <div class="alternativa-item">
+              <input type="radio" name="respostaCorreta" value="0" id="correta-0" checked required
+                title="Marcar como correta" />
+              <span>A</span>
+              <input type="text" id="alternativa-0" placeholder="Primeira opção de resposta" required />
+            </div>
+
+            <!-- Alternativa B (Índice 1) -->
+            <div class="alternativa-item">
+              <input type="radio" name="respostaCorreta" value="1" id="correta-1" required
+                title="Marcar como correta" />
+              <span>B</span>
+              <input type="text" id="alternativa-1" placeholder="Segunda opção de resposta" required />
+            </div>
+
+            <!-- Alternativa C (Índice 2) -->
+            <div class="alternativa-item">
+              <input type="radio" name="respostaCorreta" value="2" id="correta-2" required
+                title="Marcar como correta" />
+              <span>C</span>
+              <input type="text" id="alternativa-2" placeholder="Terceira opção de resposta" required />
+            </div>
+
+            <!-- Alternativa D (Índice 3) -->
+            <div class="alternativa-item">
+              <input type="radio" name="respostaCorreta" value="3" id="correta-3" required
+                title="Marcar como correta" />
+              <span>D</span>
+              <input type="text" id="alternativa-3" placeholder="Quarta opção de resposta" required />
+            </div>
+
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Botões de Ação -->
+    <div class="botoes botoes-area">
+      <button type="submit" form="form-cadastro" class="btn-salvar">Salvar
+        Questão</button>
+      <button type="button" onclick="window.location.href='index.html'"
+        class="btn-cancelar">Cancelar</button>
+    </div>
+  </main>
+
+  <footer>
+    <div>
+      <p></p>
+    </div>
+  </footer>
+
+  <script>
+    // Script simples para demonstrar o salvamento e estruturação no formato JSON especificado
+    document.getElementById('form-cadastro').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const perguntaText = document.getElementById('campo-pergunta').value;
+      const resp0 = document.getElementById('alternativa-0').value;
+      const resp1 = document.getElementById('alternativa-1').value;
+      const resp2 = document.getElementById('alternativa-2').value;
+      const resp3 = document.getElementById('alternativa-3').value;
+      const corretaIndex = parseInt(document.querySelector('input[name="respostaCorreta"]:checked').value);
+
+      const novaQuestao = {
+        pergunta: perguntaText,
+        respostas: [resp0, resp1, resp2, resp3],
+        respostaCorreta: corretaIndex
+      };
+
+      console.log("Objeto JSON gerado com sucesso:", novaQuestao);
+      alert("Questão estruturada com sucesso no formato JSON!\n\n" + JSON.stringify(novaQuestao, null, 2));
+
+      // Aqui o Electron poderá capturar esse evento para salvar no arquivo perguntas.json
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,52 @@
+[
+  {
+    "pergunta": "Qual conceito sociológico, muito abordado por Karl Marx, descreve a condição em que o trabalhador não se reconhece no produto do seu próprio trabalho?",
+    "respostas": [
+      "Mais-valia",
+      "Alienação",
+      "Luta de classes",
+      "Fetichismo da mercadoria"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Historicamente, os termos 'Esquerda' e 'Direita' na política originaram-se durante qual grande evento?",
+    "respostas": [
+      "Revolução Industrial",
+      "Revolução Russa",
+      "Revolução Francesa",
+      "Guerra Fria"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Na sociologia, o que significa o conceito fundamental de 'Consciência de Classe'?",
+    "respostas": [
+      "O conhecimento das leis trabalhistas",
+      "A percepção do indivíduo sobre a qual classe social pertence e dos interesses ligados a ela",
+      "O estudo aprofundado das diferentes elites governamentais",
+      "A aceitação pacífica e natural das desigualdades sociais"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Em termos de políticas públicas, qual ação é mais frequentemente associada a pautas de governos de esquerda?",
+    "respostas": [
+      "Privatização integral de serviços básicos como saúde e educação",
+      "Redução ou isenção de impostos para grandes fortunas",
+      "Desregulamentação total do mercado financeiro e leis trabalhistas",
+      "Maior intervenção do Estado para garantir direitos sociais e tentar reduzir as desigualdades"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual dupla de pensadores defendeu famosamente que 'a história de todas as sociedades até hoje tem sido a história das lutas de classes'?",
+    "respostas": [
+      "Max Weber e Émile Durkheim",
+      "Adam Smith e David Ricardo",
+      "Karl Marx e Friedrich Engels",
+      "John Locke e Thomas Hobbes"
+    ],
+    "respostaCorreta": 2
+  }
+]

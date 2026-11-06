@@ -1,0 +1,229 @@
+/* ==========================================================================
+   PROJETO: Quiz Game Desktop (Electron + Arduino)
+   ARQUIVO: placar.css (Folha de Estilos da Tela de Placar Final)
+   ==========================================================================
+   
+   CONCEITO DE AULA:
+   A separação de estilos CSS em arquivo próprio garante modularidade,
+   organização e facilidade de manutenção no desenvolvimento frontend.
+   ========================================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html {
+  font-size: calc(100% * var(--escala-fonte, 1));
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* O background-color do body será atualizado dinamicamente pelo placar.js
+   conforme o time vencedor (Vermelho, Azul ou Empate). */
+body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: background-color 0.5s ease;
+  position: relative;
+  user-select: none;
+}
+
+/* Canvas para a animação de partículas de confetes em tela cheia */
+#confetti-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  /* Permite interação através do canvas */
+  z-index: 10;
+}
+
+/* Contêiner em cartão com efeito de Glassmorphism */
+.container-placar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 90%;
+  max-width: 1100px;
+  padding: 35px 30px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border-radius: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  animation: aparecerPlacar 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Animação suave de entrada da janela de resultados */
+@keyframes aparecerPlacar {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Título de vitória do vencedor */
+#titulo-vencedor {
+  font-size: 3.8rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* Selo explicativo do critério de vitória ou desempate */
+.badge-criterio {
+  font-size: 1.5rem;
+  color: #2c3e50;
+  margin-bottom: 24px;
+  font-weight: 700;
+  background: #f8f9fa;
+  border: 2px solid #e2e8f0;
+  padding: 8px 24px;
+  border-radius: 50px;
+  display: inline-block;
+}
+
+/* Grade de exibição dos placares das duas equipes */
+.placar-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+/* Cartões das equipes */
+.card-equipe {
+  flex: 1;
+  padding: 25px 20px;
+  border-radius: 20px;
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  transition: transform 0.3s ease;
+}
+
+.card-equipe:hover {
+  transform: translateY(-5px);
+}
+
+.card-equipe.vermelho {
+  background: linear-gradient(145deg, #e74c3c, #c0392b);
+}
+
+.card-equipe.azul {
+  background: linear-gradient(145deg, #3498db, #2980b9);
+}
+
+.card-equipe h2 {
+  font-size: 2.3rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+/* NÚMEROS GIGANTES DO PLACAR */
+.pontuacao-grande {
+  font-size: 9rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 4px 4px 10px rgba(0, 0, 0, 0.35);
+  display: block;
+  font-family: 'Arial Black', Impact, sans-serif;
+  margin-bottom: 12px;
+}
+
+/* Estatísticas detalhadas de desempate (tempo e erros) */
+.stats-card {
+  display: flex;
+  justify-content: space-around;
+  font-size: 1.4rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Separador 'X' central */
+.separador-x {
+  font-size: 4.5rem;
+  font-weight: 900;
+  color: #7f8c8d;
+  font-family: 'Arial Black', Impact, sans-serif;
+}
+
+/* Informações gerais de tempo de jogo */
+.info-jogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  font-size: 1.6rem;
+  color: #2c3e50;
+  background: #f1f2f6;
+  padding: 10px 30px;
+  border-radius: 50px;
+  font-weight: bold;
+}
+
+.info-jogo span {
+  color: #be0eb5;
+  font-size: 2rem;
+}
+
+/* Botões de ação na tela de placar final */
+.acoes-placar {
+  display: flex;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.btn-placar {
+  padding: 12px 26px;
+  font-size: 1.55rem;
+  font-weight: 800;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.btn-placar:hover {
+  transform: translateY(-3px);
+}
+
+.btn-placar.btn-primario {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+  color: #ffffff;
+}
+
+.btn-placar.btn-secundario {
+  background: #ecf0f1;
+  color: #2c3e50;
+  border: 2px solid #bdc3c7;
+}
