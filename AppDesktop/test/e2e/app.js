@@ -33,7 +33,7 @@ async function abrir() {
     if (m.result.exceptionDetails) throw new Error(m.result.exceptionDetails.exception.description);
     return m.result.result.value;
   };
-  const tecla = async (key) => { await js(`window.dispatchEvent(new KeyboardEvent("keydown",{key:${JSON.stringify(key)}}))`); };
+  const tecla = async (key) => { await js(`window.dispatchEvent(new KeyboardEvent("keydown",{key:${JSON.stringify(key)},cancelable:true}))`); };
   const foto = async (nome) => { if (!FOTOS) return; const m = await cdp("Page.captureScreenshot"); fs.writeFileSync(path.join(FOTOS, nome), Buffer.from(m.result.data, "base64")); };
   const fechar = () => { proc.once("exit", () => fs.rmSync(dados, { recursive: true, force: true })); ws.close(); proc.kill(); };
   return { js, tecla, foto, fechar, log, erros, dialogos, dormir };

@@ -7,13 +7,15 @@
 #include <stdint.h>
 #include <stdio.h>
 
-// Quantidade de LEDs acesos na contagem regressiva: um LED por segundo,
-// descendo de 8 até 0 e subindo de volta até 8 (ciclo de 16 segundos).
-inline uint8_t ledsAcesos(int total, int restante) {
+// Contagem regressiva em "relógio", um LED por segundo e sempre no mesmo sentido:
+// apaga do LED 0 ao 7 e, com o anel apagado, reacende na mesma ordem
+// (ciclo de 16 segundos). Retorna uma máscara: bit i ligado = LED i aceso.
+inline uint8_t mascaraAnel(int total, int restante) {
   int decorrido = total - restante;
   if (decorrido < 0) decorrido = 0;
   int passo = decorrido % 16;
-  return passo <= 8 ? 8 - passo : passo - 8;
+  if (passo <= 8) return (uint8_t)(0xFF << passo);
+  return (uint8_t)(0xFF >> (16 - passo));
 }
 
 // Brilho do pulso branco da liberação (0..255) após "ms" milissegundos:

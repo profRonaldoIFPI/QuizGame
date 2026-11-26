@@ -29,7 +29,7 @@ O brilho é limitado pela constante `BRILHO` em `src/main.cpp` (60 de 255), para
 | :--- | :--- |
 | Aguardando (leitura da pergunta) | Arco multicolorido girando |
 | Disputa liberada | Branco, com um pulso e depois fixo |
-| Turno de uma equipe | Na cor do botão: apaga um LED por segundo, depois acende um por segundo, repetindo o ciclo de 16 s |
+| Turno de uma equipe | Na cor do botão, como um relógio: apaga um LED por segundo e, com todos apagados, reacende um por segundo, na mesma ordem e sentido (ciclo de 16 s). Se girar no sentido anti-horário na sua montagem, mude `INVERTER_SENTIDO` em `src/main.cpp` |
 
 A biblioteca usada é a **Adafruit NeoPixel** (baixada automaticamente pelo PlatformIO). Todas as animações usam `millis()`, sem `delay()`.
 

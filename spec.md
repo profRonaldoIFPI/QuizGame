@@ -21,7 +21,7 @@ O sistema é um jogo de Quiz rápido para dois jogadores ou times, um por botão
      - Trava imediatamente o hardware contra novos apertos.
      - Acende o LED individual do botão e o anel inteiro na cor dele; o Arduino envia `"B1"` ou `"B2"`.
      - No aplicativo, toca a sirene, o fundo assume a **cor vibrante** do time e começa a contagem de resposta (com alerta `tictac.mp3` nos 10 segundos finais).
-     - O app envia `"TURNO:equipe:restante:total"` no início e a cada segundo. O anel apaga **um LED por segundo** até apagar todos e depois acende um por segundo, repetindo o ciclo de 16 s **qualquer que seja o tempo configurado**.
+     - O app envia `"TURNO:equipe:restante:total"` no início e a cada segundo. O anel apaga **um LED por segundo** no sentido horário até apagar todos e depois acende um por segundo, na mesma ordem e sentido, repetindo o ciclo de 16 s **qualquer que seja o tempo configurado**.
   5. **Avaliação e Repassagem:** O jogador seleciona uma alternativa e o apresentador clica em `Confirma a resposta`:
      - **Resposta correta:** som de acerto, alternativa em verde, 1 ponto para o time e `"AGUARDAR"`.
      - **Erro ou tempo esgotado na 1ª tentativa (repassagem):** som de repassagem, fundo na cor do adversário e `"TURNO"` para o outro botão, com o anel recomeçando cheio.
@@ -51,7 +51,7 @@ Biblioteca: **Adafruit NeoPixel**. Animações não bloqueantes (`millis()`).
 ### 2.2. Máquina de Estados do Arduino
 * **Aguardando (`ESTADO_AGUARDANDO`)**: na inicialização, durante a leitura e após cada pergunta. LEDs individuais apagados, arco multicolorido girando no anel e botões travados.
 * **Disputa Liberada (`ESTADO_LIBERADO`)**: após `"LIBERAR"`. Anel branco, botões destravados; responde `"PRONTO"`.
-* **Travado / Turno (`ESTADO_TRAVADO`)**: após o primeiro aperto ou um `"TURNO"`. LED individual do time aceso e anel na cor dele. A quantidade de LEDs é `|8 - (t mod 16)|`, com `t = total - restante` (`include/anel.h`).
+* **Travado / Turno (`ESTADO_TRAVADO`)**: após o primeiro aperto ou um `"TURNO"`. LED individual do time aceso e anel na cor dele. Com `p = (total - restante) mod 16`: se `p ≤ 8`, ficam acesos os LEDs de `p` a 7; senão, os de 0 a `p - 9` (`include/anel.h`).
 
 ---
 
@@ -123,6 +123,7 @@ sequenceDiagram
 ## 4. Especificação do Aplicativo (Desktop Electron)
 
 ### 4.1. Integração Serial e Modo Simulação (`index.js` e `preload.js`)
+- **Teclado na partida:** `A`, `B`, `C`... selecionam a alternativa; `Enter` confirma; `Esc` pausa (cronômetros e sons congelados, botões ignorados), com **Continuar o jogo** ou **Finalizar o jogo** (placar final com os pontos atuais).
 1. **Painel de Conexão (`F2`, `conexao.js`):** Disponível em todas as telas, inclusive durante a partida. Reúne a porta serial (ou **Simulação, teclas `1` e `2`**), a cor de cada botão (sem repetir) e a prévia do fundo. As cores são salvas quando a conexão dá certo; nomes, telas, placar final e anel seguem a escolha (`equipes.js`).
 2. **Isolamento de Contexto:** Toda comunicação entre o processo principal (`index.js`) e as páginas (`inicio.html`, `index.html`, `placar.html`) passa pela ponte segura `window.quizAPI` exposta via `contextBridge` em `preload.js`.
 

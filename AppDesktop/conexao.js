@@ -156,7 +156,9 @@
   }
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") fechar();
+    if (e.key !== "Escape" || !estaAberto()) return;
+    e.preventDefault(); // avisa as demais telas que este Esc já foi usado
+    fechar();
   });
 
   if (api && api.onAbrirPainelConexao) api.onAbrirPainelConexao(abrir);

@@ -62,6 +62,11 @@ let timerLeituraInterval = null;
 let timerJogoInterval = null;
 let emFaseLeitura = false;
 
+// Pausa (Esc) e intervalo entre o erro e a repassagem da vez
+let pausado = false;
+let inicioPausaTimestamp = null;
+let repassePendente = false;
+
 const TEMPO_LEITURA_PADRAO = 5;
 function obterTempoLeituraConfigurado() {
   const salvo = parseInt(localStorage.getItem("quizTempoLeitura"), 10);
@@ -204,7 +209,7 @@ function processarMensagemSerial(data) {
   }
 
   if (msg === "B1" || msg === "B2") {
-    if (emFaseLeitura || !hardwarePronto || botaoPressionado || perguntaConcluida) return;
+    if (pausado || emFaseLeitura || !hardwarePronto || botaoPressionado || perguntaConcluida) return;
     ativarTurnoEquipe(msg === "B1" ? 1 : 2);
   }
 }
@@ -320,19 +325,132 @@ function mostrarToastTempo(msg) {
 }
 
 /**
- * Emulador de botões físicos via teclado (Didático para desenvolvimento sem hardware):
- * - Tecla '1': Simula o botão 1
- * - Tecla '2': Simula o botão 2
+ * Atalhos de teclado:
+ * - '1' / '2': simulam os botões físicos (didático para uso sem hardware)
+ * - 'A', 'B', 'C'...: selecionam a alternativa correspondente
+ * - Enter: confirma a resposta
+ * - Esc: pausa o jogo (ou continua, se já estiver pausado)
  */
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // defaultPrevented: o Esc já foi usado para fechar o painel de conexão
+  if (e.defaultPrevented) return;
   if (window.painelConexao && window.painelConexao.estaAberto()) return;
-  if (e.key === "1") {
+
+  if (e.key === "Escape") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (pausado) continuarJogo();
+    else pausarJogo();
+    return;
+  }
+
+  if (pausado) {
+    // Enter só vale nos botões da própria caixa de pausa
+    if (e.key === "Enter" && !(e.target.closest && e.target.closest("#pausa-jogo"))) {
+      e.preventDefault();
+    }
+    return;
+  }
+
+  if (e.key === "Enter") {
+    // Evita que o Enter também acione o botão ou link que estiver com foco
+    e.preventDefault();
+    if (!e.repeat) btnConfirmar.click();
+  } else if (e.key === "1") {
     processarMensagemSerial("B1");
   } else if (e.key === "2") {
     processarMensagemSerial("B2");
+  } else if (/^[a-z]$/i.test(e.key)) {
+    const indice = e.key.toLowerCase().charCodeAt(0) - "a".charCodeAt(0);
+    const alternativa = document.querySelectorAll(".respostas ol li a")[indice];
+    if (alternativa) alternativa.click();
   }
 });
+
+// ============================================================================
+// PAUSA DO JOGO
+// ============================================================================
+
+/** Botões liberados, aguardando qual equipe vai apertar primeiro. */
+function aguardandoDisputa() {
+  return !emFaseLeitura && !botaoPressionado && !perguntaConcluida;
+}
+
+/** Congela cronômetros e sons e abre a caixa de diálogo de pausa. */
+function pausarJogo() {
+  // No intervalo da repassagem, ou com o jogo já terminando, não há o que pausar
+  const ultimaConcluida = perguntaConcluida && indicePerguntaAtual >= perguntas.length - 1;
+  if (pausado || repassePendente || ultimaConcluida) return;
+
+  pausado = true;
+  inicioPausaTimestamp = Date.now();
+  clearInterval(timerPerguntaInterval);
+  clearInterval(timerLeituraInterval);
+  clearInterval(timerJogoInterval);
+  if (audio) audio.pausar();
+
+  // Trava os botões físicos. Durante um turno eles já estão travados.
+  if (api && aguardandoDisputa()) {
+    hardwarePronto = false;
+    api.enviarSerial("AGUARDAR");
+  }
+
+  abrirCaixaPausa();
+}
+
+/** Fecha a caixa de diálogo e retoma a partida de onde parou. */
+function continuarJogo() {
+  if (!pausado) return;
+  pausado = false;
+  fecharCaixaPausa();
+  if (audio) audio.retomar();
+
+  // O tempo parado não conta no tempo de resposta da equipe
+  if (inicioTurnoTimestamp) inicioTurnoTimestamp += Date.now() - inicioPausaTimestamp;
+
+  iniciarTimerJogo();
+  if (emFaseLeitura) {
+    iniciarTimerLeitura();
+  } else if (aguardandoDisputa()) {
+    if (api) api.enviarSerial("LIBERAR");
+  } else if (!perguntaConcluida) {
+    enviarTurno();
+    iniciarTimerPergunta();
+  }
+}
+
+function abrirCaixaPausa() {
+  const caixa = document.createElement("div");
+  caixa.id = "pausa-jogo";
+  caixa.className = "pausa-fundo";
+  caixa.innerHTML = `
+    <div class="pausa-caixa" role="dialog" aria-modal="true" aria-labelledby="pausa-titulo">
+      <h2 id="pausa-titulo">⏸️ Jogo pausado</h2>
+      <button type="button" id="pausa-continuar">Continuar o jogo</button>
+      <button type="button" id="pausa-finalizar">Finalizar o jogo</button>
+    </div>`;
+  document.body.appendChild(caixa);
+
+  const botoes = caixa.querySelectorAll("button");
+  botoes[0].addEventListener("click", continuarJogo);
+  botoes[1].addEventListener("click", finalizarJogo);
+
+  // Mantém o Tab dentro da caixa
+  caixa.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    (document.activeElement === botoes[0] ? botoes[1] : botoes[0]).focus();
+  });
+
+  botoes[0].focus();
+}
+
+function fecharCaixaPausa() {
+  const caixa = document.getElementById("pausa-jogo");
+  if (caixa) caixa.remove();
+  if (document.activeElement) document.activeElement.blur();
+}
 
 /**
  * Pinta o fundo conforme a fase: gradiente pastel entre as duas cores enquanto
@@ -582,13 +700,20 @@ function tratarEstouroTempo() {
   inicioTurnoTimestamp = null;
 
   if (tentativaNumero === 1) {
-    setTimeout(() => repassarVez(), 650);
+    agendarRepasse();
   } else {
     concluirPerguntaSemPontuar();
   }
 }
 
+/** Dá um instante para a turma ver o erro antes de passar a vez. */
+function agendarRepasse() {
+  repassePendente = true;
+  setTimeout(() => repassarVez(), 650);
+}
+
 function repassarVez() {
+  repassePendente = false;
   if (inicioTurnoTimestamp) {
     const segundos = Math.max(1, Math.round((Date.now() - inicioTurnoTimestamp) / 1000));
     tempoAcumulado[timeAtivo] += segundos;
@@ -685,7 +810,7 @@ function revelarRespostaCorreta() {
 // ============================================================================
 
 btnConfirmar.addEventListener("click", () => {
-  if (confirmado || perguntaConcluida || !botaoPressionado) return;
+  if (confirmado || perguntaConcluida || !botaoPressionado || repassePendente) return;
 
   if (respostaSelecionada === null) {
     alert("Selecione uma resposta antes de confirmar!");
@@ -727,7 +852,7 @@ btnConfirmar.addEventListener("click", () => {
 
     if (tentativaNumero === 1) {
       if (timerPerguntaInterval) clearInterval(timerPerguntaInterval);
-      setTimeout(() => repassarVez(), 650);
+      agendarRepasse();
     } else {
       concluirPerguntaSemPontuar();
     }

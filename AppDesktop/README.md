@@ -328,8 +328,11 @@ QuizGame/AppDesktop/Gabarito/AppElectron/
    - **`F3`**: Selecionar e carregar o arquivo `perguntas.json`.
    - **`F5`**: Iniciar o jogo (abre `index.html`).
    - **`1` / `2`**: Simulam o aperto do botão 1 ou do botão 2.
+   - **`A`, `B`, `C`, `D`...** (na partida): selecionam a alternativa, durante a vez de uma equipe.
+   - **`Enter`** (na partida): confirma a resposta (não avança para a próxima pergunta).
+   - **`Esc`** (na partida): pausa, com as opções **Continuar o jogo** (ou `Esc` de novo) e **Finalizar o jogo** (placar final com os pontos atuais). Congela cronômetros e sons e ignora os botões. Com o painel de conexão aberto, apenas o fecha.
    - **`Enter` / `Espaço` (na tela do placar)**: Reinicia a partida retornando à tela inicial.
 
 4. **Testes**:
    - `npm test`: testes de cores e nomes das equipes (`test/equipes.test.js`).
-   - `npm run test:e2e`: abre o app e joga com um Arduino falso (`test/e2e/`), cobrindo conexão, aperto, repassagem, tempo esgotado e placar final. Requer Linux (porta serial virtual) e `python3`; leva cerca de 40 s. Para salvar capturas de tela, defina `QUIZ_FOTOS=/pasta/existente`.
+   - `npm run test:e2e`: abre o app e joga com um Arduino falso (`test/e2e/`), cobrindo conexão, aperto, repassagem, tempo esgotado, atalhos de teclado, pausa e placar final. Requer Linux (porta serial virtual) e `python3`; leva cerca de 1 minuto. Para salvar capturas de tela, defina `QUIZ_FOTOS=/pasta/existente`.

@@ -42,6 +42,10 @@ let somAtivo = localStorage.getItem("quizSomAtivo") !== "false";
 let trilhaTensaoDeveTocar = false;
 let volumeTensaoAtual = 0.4;
 
+// Pausa do jogo: nada toca, e guardamos o que estava tocando para retomar depois
+let emPausa = false;
+let sonsPausados = [];
+
 function atualizarIndicadorSomUI() {
   const badgeSom = document.getElementById("badge-som");
   if (badgeSom) {
@@ -69,7 +73,7 @@ function tocarSom(nome, volume = 0.85, loop = false) {
     trilhaTensaoDeveTocar = true;
     volumeTensaoAtual = volume;
   }
-  if (!somAtivo) return;
+  if (!somAtivo || emPausa) return;
   const audio = audios[nome];
   if (!audio) return;
 
@@ -115,6 +119,23 @@ function pararSom(nome) {
 function pararTodosOsSons() {
   trilhaTensaoDeveTocar = false;
   Object.keys(audios).forEach((nome) => pararSom(nome));
+}
+
+/** Interrompe os sons em andamento sem voltar ao início. */
+function pausarSons() {
+  emPausa = true;
+  sonsPausados = Object.keys(audios).filter((nome) => !audios[nome].paused);
+  sonsPausados.forEach((nome) => audios[nome].pause());
+}
+
+/** Retoma os sons do ponto em que foram pausados. */
+function retomarSons() {
+  emPausa = false;
+  if (!somAtivo) return;
+  // A trilha pode ter sido reativada (tecla M) durante a pausa
+  if (trilhaTensaoDeveTocar && !sonsPausados.includes("tensao")) sonsPausados.push("tensao");
+  sonsPausados.forEach((nome) => audios[nome].play().catch(() => {}));
+  sonsPausados = [];
 }
 
 // ============================================================================
@@ -251,6 +272,8 @@ window.gerenciadorAudio = {
   ajustarVolume,
   parar: pararSom,
   pararTodos: pararTodosOsSons,
+  pausar: pausarSons,
+  retomar: retomarSons,
   alternarSom,
   ajustarEscalaFonte,
   isSomAtivo: () => somAtivo,

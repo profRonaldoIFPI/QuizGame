@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron . --no-sandbox",
     "test": "node --test test/*.test.js",
-    "test:e2e": "node test/e2e/conexao.e2e.js && node test/e2e/jogo.e2e.js"
+    "test:e2e": "node test/e2e/conexao.e2e.js && node test/e2e/jogo.e2e.js && node test/e2e/teclado.e2e.js"
   },
   "devDependencies": {
     "electron": "^35.0.0"

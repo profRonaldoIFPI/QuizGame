@@ -21,6 +21,8 @@ const int led2 = 3; // Pino 3 (Saída digital com resistor para o LED do botão 
 const int PINO_ANEL = 6;  // DIN do anel
 const int NUM_LEDS = 8;
 const uint8_t BRILHO = 60; // 0..255 - limitado para poupar a alimentação USB
+// Mude para true se, na sua montagem, a contagem girar no sentido anti-horário
+const bool INVERTER_SENTIDO = false;
 
 Adafruit_NeoPixel anel(NUM_LEDS, PINO_ANEL, NEO_GRB + NEO_KHZ800);
 
@@ -45,7 +47,7 @@ const unsigned long DEBOUNCE_ISR_MS = 50;
 
 // Dados do turno exibido no anel
 int equipe_turno = 1;
-uint8_t leds_turno = 8;
+uint8_t leds_turno = 0xFF; // bit i ligado = LED i aceso
 
 // Controle das animações (sem delay)
 const unsigned long PASSO_ANIMACAO_MS = 20;
@@ -59,7 +61,7 @@ void entrarModoTurno(int equipe, uint8_t leds);
 void processarSerial();
 void animarArcoIris();
 void animarPulsoBranco();
-void preencherAnel(uint32_t cor, uint8_t quantidade);
+void preencherAnel(uint32_t cor, uint8_t mascara);
 void desenharTurno();
 
 // Registra o primeiro aperto e trava a disputa (usada pelas ISRs e pelo loop)
@@ -134,11 +136,11 @@ void loop() {
   if (venceu_btn1) {
     venceu_btn1 = false; // Limpa a flag de evento, mantendo jogo_travado = true
     Serial.println("B1");
-    entrarModoTurno(1, NUM_LEDS);
+    entrarModoTurno(1, 0xFF);
   } else if (venceu_btn2) {
     venceu_btn2 = false;
     Serial.println("B2");
-    entrarModoTurno(2, NUM_LEDS);
+    entrarModoTurno(2, 0xFF);
   } else if (estado_atual == ESTADO_AGUARDANDO) {
     animarArcoIris();
   } else if (estado_atual == ESTADO_LIBERADO) {
@@ -214,7 +216,7 @@ void processarSerial() {
     }
     // Contagem regressiva do turno: "TURNO:equipe:restante:total"
     else if (lerTurno(input.c_str(), equipe, restante, total)) {
-      entrarModoTurno(equipe, ledsAcesos(total, restante));
+      entrarModoTurno(equipe, mascaraAnel(total, restante));
     }
     // Cores dos botões: "CORES:r,g,b,r,g,b"
     else if (lerCores(input.c_str(), cores)) {
@@ -223,11 +225,13 @@ void processarSerial() {
   }
 }
 
-// Acende os primeiros "quantidade" LEDs na cor indicada e apaga os demais
-void preencherAnel(uint32_t cor, uint8_t quantidade) {
+// Acende na cor indicada os LEDs marcados na máscara e apaga os demais
+void preencherAnel(uint32_t cor, uint8_t mascara) {
   anel.clear();
-  for (uint8_t i = 0; i < quantidade; i++) {
-    anel.setPixelColor(i, cor);
+  for (uint8_t i = 0; i < NUM_LEDS; i++) {
+    if (mascara & (1 << i)) {
+      anel.setPixelColor(INVERTER_SENTIDO ? NUM_LEDS - 1 - i : i, cor);
+    }
   }
   anel.show();
 }
@@ -249,7 +253,7 @@ void animarArcoIris() {
     anel.setPixelColor(i, anel.ColorHSV(matiz));
   }
   anel.show();
-  matiz_inicial += 512;
+  matiz_inicial += 768; // velocidade do giro
 }
 
 // Pulso branco (sobe, desce e volta) e depois branco fixo
@@ -262,5 +266,5 @@ void animarPulsoBranco() {
   unsigned long decorrido = agora - inicio_pulso;
   if (decorrido >= FIM_PULSO_MS) pulso_ativo = false;
   uint8_t nivel = nivelPulso(decorrido);
-  preencherAnel(anel.Color(nivel, nivel, nivel), NUM_LEDS);
+  preencherAnel(anel.Color(nivel, nivel, nivel), 0xFF);
 }
