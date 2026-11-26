@@ -1,103 +1,270 @@
-# Quiz Game - Jogo de Perguntas e Respostas Integrado (Arduino + Electron)
+# Quiz Game: jogo de perguntas e respostas com botões físicos (Arduino + Electron)
 
-Projeto integrado desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301)** no IFPI.
-
-O sistema consiste em uma plataforma de Quiz interativo para dois competidores ou equipes (com botões em vermelho, azul, amarelo ou verde, em qualquer par), unindo um circuito físico de acionamento rápido microcontrolado por **Arduino** a um aplicativo desktop moderno desenvolvido em **Electron.js** e **Node.js**.
+Projeto desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301)** do Instituto Federal do Piauí (IFPI).
 
 ---
 
-## 💡 Visão Geral do Sistema
+## 📝 Resumo
 
-1. **Aguardando Disputa:** O anel de LED (WS2812, 8 LEDs) exibe uma animação multicolorida e o aplicativo aguarda o início da rodada. Na liberação, o anel fica branco.
-2. **Pergunta em Tela:** O apresentador exibe a pergunta através da tela do jogo e libera o momento de resposta.
-3. **Bloqueio por Interrupção de Hardware:** Os competidores disputam quem bate no botão primeiro. O Arduino utiliza **Interrupções Externas de Hardware (`INT0` e `PCINT8`)** para capturar com máxima precisão o primeiro acionamento, bloqueando instantaneamente o competidor adversário e acionando uma sirene de alerta.
-4. **Interface e Cronometragem:** O aplicativo desktop recebe a indicação do botão mais rápido (`B1` ou `B2`), muda a tela para a cor desse time e inicia um cronômetro regressivo, acompanhado no anel de LED.
-5. **Julgamento e Pontuação:** O apresentador julga a resposta como "Certo" (pontuando para o time) ou "Errado" (passando a oportunidade para o adversário responder). Ao avançar para a próxima questão, o app envia um sinal serial liberando o circuito físico.
+O Quiz Game é um jogo educativo de perguntas e respostas, no estilo "passa ou repassa", para duas equipes. Ele integra um circuito eletrônico baseado em Arduino a um aplicativo de computador desenvolvido com Electron. Cada equipe disputa a vez por meio de um botão físico. O microcontrolador usa interrupções de hardware para identificar o primeiro acionamento e bloquear o adversário. O aplicativo apresenta as perguntas, controla os tempos, toca efeitos sonoros e apura o placar. Um anel com oito LEDs coloridos indica visualmente cada fase da rodada. Os dois lados se comunicam pela porta USB, por meio de um protocolo serial em formato de texto.
+
+**Palavras-chave:** Arduino. Electron. Interrupção de hardware. Comunicação serial. Jogo educativo.
+
+## 🎯 Objetivo
+
+Oferecer uma ferramenta para dinâmicas de sala de aula que decida com rapidez qual equipe respondeu primeiro e que integre, em um único projeto, conteúdos de eletrônica, programação de sistemas embarcados e desenvolvimento de aplicativos.
 
 ---
 
-## 📂 Estrutura do Projeto
+## 🕹️ Como o jogo funciona
+
+| Etapa | O que acontece na tela | O que mostra o anel de LED |
+| :--- | :--- | :--- |
+| 1. Leitura | A pergunta aparece com as alternativas ocultas (padrão: 5 s) | Arco-íris girando; botões travados |
+| 2. Liberação | As alternativas aparecem | Pulso branco e depois branco fixo; botões liberados |
+| 3. Disputa | O primeiro botão acionado define a equipe da vez; toca uma sirene | Cor da equipe |
+| 4. Resposta | Contagem regressiva (padrão: 30 s) sobre um fundo na cor da equipe | Contagem em forma de relógio, um LED por segundo |
+| 5. Repassagem | Se houver erro ou o tempo acabar, a vez passa à outra equipe | Cor da equipe adversária |
+| 6. Resultado | Ao final, o placar aponta a equipe vencedora | Arco-íris |
+
+**Critérios de vitória, nesta ordem:** maior pontuação; menor tempo acumulado de resposta; menor número de erros. Se tudo for igual, há empate.
+
+**Cores das equipes:** vermelho, azul, amarelo ou verde, em qualquer par sem repetição.
+
+### Atalhos de teclado
+
+| Tecla | Função |
+| :--- | :--- |
+| `A` a `D` ou `1` a `4` | Selecionam a alternativa (durante a vez de uma equipe) |
+| `Enter` | Confirma a resposta |
+| `Ctrl` + `Enter` | Avança para a próxima pergunta, depois de concluída a atual |
+| `Esc` | Pausa o jogo, com as opções de continuar ou finalizar |
+| `1` e `2` (antes do turno) | Simulam os botões físicos, para jogar sem o circuito |
+| `F2` / `F3` / `F5` | Conectar os botões / abrir perguntas / iniciar o jogo |
+| `M` | Liga ou desliga o som |
+| `Ctrl` + `+` / `-` / `0` | Aumenta, diminui ou restaura o tamanho da fonte |
+| `F11` / `F12` | Tela cheia / sair |
+
+---
+
+## 🧩 Arquitetura do sistema
+
+```mermaid
+flowchart LR
+    B["2 botões físicos"] --> A["Arduino UNO R3<br/>firmware em C++"]
+    A --> L["2 LEDs e anel WS2812"]
+    A <-->|"USB serial, 9600 bps"| M["Processo principal<br/>Electron + Node.js"]
+    M <-->|"IPC pelo preload"| R["Interface<br/>HTML + CSS + JavaScript"]
+    Q["Perguntas em JSON"] --> M
+```
+
+---
+
+## 🔧 Tecnologias utilizadas
+
+### 1. Hardware
+
+| Componente | Quantidade | Função |
+| :--- | :---: | :--- |
+| Placa Arduino UNO R3 (microcontrolador ATmega328P) | 1 | Lê os botões, controla os LEDs e se comunica com o computador |
+| Botão de pressão (*push button*) | 2 | Acionamento de cada equipe |
+| LED comum | 2 | Indica a equipe da vez |
+| Resistor de 1 kΩ | 2 | Limita a corrente de cada LED comum |
+| Anel de 8 LEDs endereçáveis WS2812 | 1 | Mostra as fases do jogo e a contagem do tempo |
+| *Protoboard*, fios de ligação e cabo USB | — | Montagem, alimentação e comunicação |
+
+A placa Arduino UNO R3 é baseada no microcontrolador ATmega328P (Arduino, 2026), de 8 bits, da família AVR (Atmel Corporation, 2015). Cada LED do modelo WS2812B reúne o circuito de controle e os elementos vermelho, verde e azul no mesmo encapsulamento. Os LEDs são ligados em cascata e comandados por uma única linha de dados (Worldsemi, [2013?]). Por isso, o anel inteiro usa apenas um pino do Arduino.
+
+| Ligação | Pino do Arduino |
+| :--- | :---: |
+| Botão 1 / LED 1 | `A0` / `A1` |
+| Botão 2 / LED 2 | `2` / `3` |
+| Entrada de dados do anel (DIN) | `6` |
+
+### 2. Firmware (programa gravado no Arduino)
+
+| Tecnologia | Versão | Uso no projeto |
+| :--- | :--- | :--- |
+| C++ com o *framework* Arduino | AVR 5.3.0 | Linguagem e bibliotecas básicas do firmware |
+| PlatformIO | Core 6.2.0; plataforma `atmelavr` 5.2.0 | Compilação, dependências e gravação na placa |
+| Biblioteca Adafruit NeoPixel | 1.15.5 | Controle do anel WS2812 |
+| Wokwi | — | Esquema do circuito virtual (`diagram.json`) para simulação |
+
+* **Interrupções de hardware:** o botão 2 usa a interrupção externa `INT0`, configurada com `attachInterrupt()` (Arduino, [2026?]). O botão 1 usa a interrupção por mudança de pino (`PCINT8`) do ATmega328P (Atmel Corporation, 2015). No primeiro acionamento, o programa trava a disputa e impede o registro do outro botão. Como reforço, o laço principal também lê os botões enquanto a disputa está liberada.
+* **Tratamento de repique (*debounce*):** o programa exige um intervalo mínimo de 50 ms entre disparos.
+* **Máquina de estados:** o firmware alterna entre *aguardando*, *liberado* e *travado*.
+* **Animações sem bloqueio:** o tempo é medido com `millis()`, sem a função `delay()`, para que a placa continue atendendo aos botões e à porta serial.
+* **Programação do anel:** a biblioteca Adafruit NeoPixel (Adafruit Industries, [2026?]) define a cor de cada LED. O brilho é limitado a 60, em uma escala de 0 a 255, para reduzir o consumo pela USB (Burgess, 2013).
+* **Ferramentas:** o projeto é compilado com o PlatformIO (PlatformIO, [2026?]) e inclui o circuito para o simulador Wokwi (Wokwi, [2026?]).
+
+### 3. Comunicação serial
+
+A placa e o computador trocam mensagens de texto pela USB, a **9600 bps**. No computador, a biblioteca Node SerialPort abre a porta e separa as mensagens recebidas linha por linha (SerialPort, [2026?]).
+
+| Sentido | Mensagem | Significado |
+| :--- | :--- | :--- |
+| Arduino → aplicativo | `ONLINE` | Placa pronta |
+| Arduino → aplicativo | `PRONTO` | Disputa liberada |
+| Arduino → aplicativo | `B1` / `B2` | Botão acionado primeiro |
+| Aplicativo → Arduino | `OLA` | Pede que a placa se identifique |
+| Aplicativo → Arduino | `CORES:r,g,b,r,g,b` | Cores das duas equipes |
+| Aplicativo → Arduino | `AGUARDAR` | Trava os botões e exibe o arco-íris |
+| Aplicativo → Arduino | `LIBERAR` | Libera a disputa |
+| Aplicativo → Arduino | `TURNO:equipe:restante:total` | Atualiza a contagem no anel |
+
+O Arduino não precisa conhecer o nome das cores: o aplicativo envia os valores RGB. Assim, é possível trocar as cores das equipes sem regravar a placa.
+
+### 4. Aplicativo de computador
+
+| Tecnologia | Versão | Uso no projeto |
+| :--- | :--- | :--- |
+| Electron | 35.0.0 (Chromium 134 e Node.js 22.14.0) | Criação do aplicativo para computador com tecnologias da *web* |
+| Node.js | 22.14.0, incluído no Electron | Acesso a arquivos e à porta serial |
+| `serialport` e `@serialport/parser-readline` | 13.0.0 | Comunicação com o Arduino |
+| HTML | HTML5 | Estrutura das telas |
+| CSS | CSS3 | Leiaute, cores das equipes, gradientes e animações |
+| JavaScript | — | Regras do jogo e interação |
+| JSON | — | Arquivos de perguntas e respostas |
+| npm | — | Gerenciamento das dependências e execução de comandos |
+
+**Arquitetura de processos.** No Electron, o processo principal roda em ambiente Node.js e gerencia janelas e menus; os processos de renderização exibem a interface com tecnologias da *web* (Electron, [2026?]b). Os dois se comunicam por mensagens (IPC). Um *script* de pré-carregamento (*preload*) usa o isolamento de contexto para oferecer à interface apenas as funções necessárias (Electron, [2026?]a). No projeto, a porta serial e os arquivos ficam no processo principal (OpenJS Foundation, [2026?]; SerialPort, [2026?]).
+
+**Interface.** As telas são construídas com HTML (MDN Web Docs, [2026?]c), CSS (MDN Web Docs, [2026?]b) e JavaScript (MDN Web Docs, [2026?]e), com os seguintes recursos:
+
+* **Áudio:** oito arquivos MP3, reproduzidos com o elemento `HTMLAudioElement` (MDN Web Docs, [2026?]d).
+* **Confetes na tela final:** desenhados com a Canvas API (MDN Web Docs, [2026?]a).
+* **Preferências:** cores, tempos, som e tamanho da fonte são salvos com `localStorage` (MDN Web Docs, [2026?]f).
+
+**Banco de perguntas.** As perguntas ficam em arquivos JSON, formato de texto para troca de dados estruturados (Bray, 2017). Cada pergunta tem o enunciado, a lista de alternativas e a posição da resposta correta, contada a partir de zero:
+
+```json
+[
+  {
+    "pergunta": "Qual conceito sociológico descreve a condição em que o trabalhador não se reconhece no produto do seu trabalho?",
+    "respostas": ["Mais-valia", "Alienação", "Luta de classes", "Fetichismo da mercadoria"],
+    "respostaCorreta": 1
+  }
+]
+```
+
+### 5. Testes e distribuição
+
+| Tecnologia | Uso no projeto |
+| :--- | :--- |
+| `node:test` (módulo do Node.js) | Testes das cores e dos nomes das equipes |
+| Testes de ponta a ponta | Controlam o aplicativo pelo protocolo de depuração do Chrome |
+| Python, com o módulo `pty` | Simula um Arduino por uma porta serial virtual, no Linux (Python Software Foundation, [2026?]) |
+| Compilador `g++` | Testa no computador a lógica do anel de LED, sem a placa |
+| electron-builder 26.18.0 | Gera os executáveis (electron-builder, [2026?]) |
+| Git e GitHub | Controle de versões (Chacon; Straub, 2014) e hospedagem do código |
+
+O npm (npm, [2026?]) instala as dependências. São gerados um arquivo **AppImage** para Linux e um **executável portátil** para Windows, ambos de 64 bits. Nenhum deles precisa ser instalado.
+
+---
+
+## 📂 Estrutura do projeto
 
 ```text
 QuizGame/
-├── README.md               # Este documento com a visão geral do projeto
-├── spec.md                 # Especificação técnica completa de hardware e software
-├── Atividade.md            # Roteiro pedagógico e atividades práticas de sala de aula
-├── Codigo.gs               # Script Google Apps Script para importar perguntas do Google Sheets
-├── Arduino/                # Firmware do circuito de botões (PlatformIO / C++)
-│   ├── platformio.ini      # Configuração do ambiente PlatformIO
-│   ├── diagram.json        # Esquema virtual para simulação no Wokwi
-│   ├── wokwi.toml          # Arquivo de configuração de simulação
-│   ├── README.md           # Documentação técnica do circuito e interrupções
-│   └── src/
-│       └── main.cpp        # Código-fonte em C++ com rotinas ISR e controle serial
-└── AppDesktop/             # Aplicativo Desktop (Electron.js + Node.js)
-    ├── package.json        # Manifesto do projeto e dependências npm
-    ├── index.js            # Lógica do processo principal e leitura da SerialPort
-    ├── conexao.js          # Painel de porta serial e cores dos botões
-    ├── equipes.js          # Cores e nomes das equipes (testes: npm test)
-    ├── inicio.html         # Tela inicial
-    ├── style.css           # Estilos e temas de cores dos times
-    ├── perguntas.json      # Arquivo JSON com o banco de perguntas da partida
-    ├── modelo_perguntas.json # Arquivo de template para estruturação das perguntas
-    ├── README.md           # Documentação de interface e regras de negócio
-    └── Gabarito/           # Mockups e gabaritos visuais em HTML/CSS
+├── README.md              # Este documento
+├── spec.md                # Especificação técnica
+├── Arduino/               # Firmware
+│   ├── src/main.cpp       # Interrupções, estados, animações e serial
+│   ├── include/anel.h     # Lógica do anel e leitura dos comandos
+│   ├── test/host/         # Teste executado no computador
+│   ├── platformio.ini     # Configuração do PlatformIO
+│   ├── diagram.json       # Circuito virtual do Wokwi
+│   └── README.md          # Documentação do circuito
+└── AppDesktop/            # Aplicativo Electron
+    ├── index.js           # Processo principal e porta serial
+    ├── preload.js         # Ponte segura entre os processos
+    ├── inicio.html        # Tela inicial
+    ├── index.html         # Tela do jogo (lógica em renderer.js)
+    ├── placar.html        # Placar final (lógica em placar.js)
+    ├── conexao.js         # Painel de porta serial e cores
+    ├── equipes.js         # Cores e nomes das equipes
+    ├── audio.js           # Sons e tamanho da fonte
+    ├── sons/              # Efeitos sonoros em MP3
+    ├── *.json             # Bancos de perguntas e arquivos do npm
+    ├── test/              # Testes automatizados
+    └── README.md          # Documentação do aplicativo
 ```
 
 ---
 
-## 🔌 Protocolo de Comunicação Serial (Arduino ↔ Electron)
+## 🚀 Como executar
 
-A comunicação entre a placa Arduino e o aplicativo Desktop é realizada através de uma porta serial USB (UART) a **9600 bps**:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Jogador
-    participant Arduino
-    participant App as App Desktop (Electron)
-
-    Jogador->>Arduino: Bate no Botão 1 ou 2
-    Note over Arduino: ISR detecta 1º clique e trava novas interrupções
-    Arduino->>App: Envia "B1" ou "B2" via Serial
-    App->>Arduino: "TURNO:equipe:restante:total" a cada segundo
-    Note over App: Altera fundo para cor do time e inicia cronômetro
-
-    Note over App: Apresentador julga resposta e avança rodada
-    App->>Arduino: "AGUARDAR" e depois "LIBERAR"
-    Note over Arduino: Destrava os botões e acende o anel em branco
-    Arduino->>App: Retorna "PRONTO\r\n"
-```
-
----
-
-## 🚀 Como Executar
-
-### 1. Gravando o Firmware no Arduino
-Consulte a documentação detalhada de pinagem, interrupções e simulação no Wokwi em:
-👉 **[QuizGame/Arduino/README.md](file:///home/rpb/IFPI_26.2/TEI%20-%204301/TEI_4301_26/QuizGame/Arduino/README.md)**
-
-Para compilar e gravar via PlatformIO:
+### 1. Gravar o Arduino
+Com o PlatformIO instalado e a placa conectada:
 ```bash
-cd QuizGame/Arduino
+cd Arduino
 pio run --target upload
 ```
+A pinagem completa e a simulação estão no [README do Arduino](Arduino/README.md).
 
-### 2. Rodando o Aplicativo Desktop
-Consulte as regras de negócio, formato do arquivo de perguntas (`perguntas.json`) e configuração serial em:
-👉 **[QuizGame/AppDesktop/README.md](file:///home/rpb/IFPI_26.2/TEI%20-%204301/TEI_4301_26/QuizGame/AppDesktop/README.md)**
-
-Para instalar dependências e inicializar o aplicativo:
+### 2. Abrir o aplicativo
+Com o Node.js instalado:
 ```bash
-cd QuizGame/AppDesktop
+cd AppDesktop
 npm install
 npm start
 ```
 
+No aplicativo, use `F2` para conectar os botões (ou escolher a simulação), `F3` para abrir um arquivo de perguntas e `F5` para iniciar. No Linux, o usuário precisa estar no grupo `dialout` para acessar a placa.
+
+### 3. Gerar os executáveis
+```bash
+cd AppDesktop
+npm run dist
+```
+Os arquivos são criados em `AppDesktop/dist/`. Veja os detalhes no [README do aplicativo](AppDesktop/README.md).
+
 ---
 
-## 📚 Documentos Complementares
+## 📚 Referências
 
-* 📄 **[spec.md](file:///home/rpb/IFPI_26.2/TEI%20-%204301/TEI_4301_26/QuizGame/spec.md):** Especificação técnica completa de arquitetura, estados do sistema e protocolos.
-* 📄 **[Atividade.md](file:///home/rpb/IFPI_26.2/TEI%20-%204301/TEI_4301_26/QuizGame/Atividade.md):** Roteiro pedagógico da atividade, requisitos de implementação e critérios avaliativos.
-* 📄 **[Codigo.gs](file:///home/rpb/IFPI_26.2/TEI%20-%204301/TEI_4301_26/QuizGame/Codigo.gs):** Script para automação e exportação de formulários/planilhas do Google no formato `perguntas.json`.
+ADAFRUIT INDUSTRIES. **Adafruit_NeoPixel**: Arduino library for controlling single-wire LED pixels (NeoPixel, WS2812, etc.). [*S. l.*]: GitHub, [2026?]. Disponível em: https://github.com/adafruit/Adafruit_NeoPixel. Acesso em: 26 nov. 2026.
+
+ARDUINO. **Arduino UNO R3**: user manual: SKU A000066. [*S. l.*]: Arduino, 2026. Disponível em: https://docs.arduino.cc/resources/datasheets/A000066-datasheet.pdf. Acesso em: 26 nov. 2026.
+
+ARDUINO. **attachInterrupt()**. [*S. l.*]: Arduino, [2026?]. Disponível em: https://docs.arduino.cc/language-reference/en/functions/external-interrupts/attachInterrupt/. Acesso em: 26 nov. 2026.
+
+ATMEL CORPORATION. **ATmega328P**: 8-bit AVR microcontroller with 32K bytes in-system programmable flash: datasheet. Rev. 7810D. San Jose: Atmel, 2015. Disponível em: https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf. Acesso em: 26 nov. 2026.
+
+BRAY, Tim (ed.). **RFC 8259**: the JavaScript Object Notation (JSON) data interchange format. [*S. l.*]: Internet Engineering Task Force, 2017. Disponível em: https://www.rfc-editor.org/rfc/rfc8259.html. Acesso em: 26 nov. 2026.
+
+BURGESS, Phillip. **Adafruit NeoPixel Überguide**. [*S. l.*]: Adafruit Learning System, 2013. Disponível em: https://learn.adafruit.com/adafruit-neopixel-uberguide. Acesso em: 26 nov. 2026.
+
+CHACON, Scott; STRAUB, Ben. **Pro Git**. 2. ed. [*S. l.*]: Apress, 2014. Disponível em: https://git-scm.com/book/en/v2. Acesso em: 26 nov. 2026.
+
+ELECTRON. **Context isolation**. [*S. l.*]: OpenJS Foundation, [2026?]a. Disponível em: https://www.electronjs.org/docs/latest/tutorial/context-isolation. Acesso em: 26 nov. 2026.
+
+ELECTRON. **Process model**. [*S. l.*]: OpenJS Foundation, [2026?]b. Disponível em: https://www.electronjs.org/docs/latest/tutorial/process-model. Acesso em: 26 nov. 2026.
+
+ELECTRON-BUILDER. **electron-builder**. [*S. l.*], [2026?]. Disponível em: https://www.electron.build/. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **Canvas API**. [*S. l.*]: Mozilla, [2026?]a. Disponível em: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **CSS**: Cascading Style Sheets. [*S. l.*]: Mozilla, [2026?]b. Disponível em: https://developer.mozilla.org/en-US/docs/Web/CSS. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **HTML**: HyperText Markup Language. [*S. l.*]: Mozilla, [2026?]c. Disponível em: https://developer.mozilla.org/en-US/docs/Web/HTML. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **HTMLAudioElement**. [*S. l.*]: Mozilla, [2026?]d. Disponível em: https://developer.mozilla.org/en-US/docs/Web/API/HTMLAudioElement. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **JavaScript**. [*S. l.*]: Mozilla, [2026?]e. Disponível em: https://developer.mozilla.org/en-US/docs/Web/JavaScript. Acesso em: 26 nov. 2026.
+
+MDN WEB DOCS. **Window**: localStorage property. [*S. l.*]: Mozilla, [2026?]f. Disponível em: https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage. Acesso em: 26 nov. 2026.
+
+NPM. **About npm**. [*S. l.*]: npm, [2026?]. Disponível em: https://docs.npmjs.com/about-npm. Acesso em: 26 nov. 2026.
+
+OPENJS FOUNDATION. **About Node.js®**. [*S. l.*]: OpenJS Foundation, [2026?]. Disponível em: https://nodejs.org/en/about. Acesso em: 26 nov. 2026.
+
+PLATFORMIO. **What is PlatformIO?** [*S. l.*]: PlatformIO, [2026?]. Disponível em: https://docs.platformio.org/en/latest/what-is-platformio.html. Acesso em: 26 nov. 2026.
+
+PYTHON SOFTWARE FOUNDATION. **pty**: pseudo-terminal utilities. [*S. l.*]: Python Software Foundation, [2026?]. Disponível em: https://docs.python.org/3/library/pty.html. Acesso em: 26 nov. 2026.
+
+SERIALPORT. **About SerialPort**. [*S. l.*]: Node SerialPort, [2026?]. Disponível em: https://serialport.io/docs/. Acesso em: 26 nov. 2026.
+
+WOKWI. **Welcome to Wokwi!** [*S. l.*]: Wokwi, [2026?]. Disponível em: https://docs.wokwi.com/. Acesso em: 26 nov. 2026.
+
+WORLDSEMI. **WS2812B**: intelligent control LED integrated light source. [*S. l.*]: Worldsemi, [2013?]. Disponível em: https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf. Acesso em: 26 nov. 2026.
