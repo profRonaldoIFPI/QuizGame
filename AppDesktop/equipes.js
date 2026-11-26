@@ -19,7 +19,7 @@
     vermelho: { nome: "Vermelho", led: [255, 0, 0], vivo: "#e53935", pastel: "#ffd1d1", texto: "#ffffff" },
     azul: { nome: "Azul", led: [0, 0, 255], vivo: "#1e6fe0", pastel: "#cfe2ff", texto: "#ffffff" },
     // No WS2812, 255,255,0 puxa para o verde; por isso o amarelo usa menos verde
-    amarelo: { nome: "Amarelo", led: [255, 160, 0], vivo: "#ffd000", pastel: "#fff3b8", texto: "#1e272e" },
+    amarelo: { nome: "Amarelo", led: [255, 130, 0], vivo: "#ffd000", pastel: "#fff3b8", texto: "#1e272e" },
     verde: { nome: "Verde", led: [0, 255, 0], vivo: "#16a34a", pastel: "#ccf2d5", texto: "#ffffff" },
   };
 

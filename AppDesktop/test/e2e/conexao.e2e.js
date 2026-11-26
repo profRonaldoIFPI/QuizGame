@@ -6,15 +6,15 @@ const { abrir, arduinoFalso, dormir } = require("./app");
     // falha ao abrir: não se declara conectado
     const ruim = await app.js(`quizAPI.conectar("/dev/nao-existe","CORES:255,0,0,0,0,255")`);
     assert.equal(ruim.ok, false); assert.ok(ruim.erro); assert.equal(ruim.status.fisicaAberta, false);
-    const bom = await app.js(`quizAPI.conectar(${JSON.stringify(porta)},"CORES:255,160,0,0,255,0")`);
+    const bom = await app.js(`quizAPI.conectar(${JSON.stringify(porta)},"CORES:255,130,0,0,255,0")`);
     assert.equal(bom.ok, true); assert.equal(bom.status.fisicaAberta, true);
     await dormir(2500);
     assert.ok(ard.linhas.includes("OLA"), "enviou OLA");
     ard.linhas.length = 0; ard.enviar("ONLINE"); await dormir(400);
-    assert.deepStrictEqual(ard.linhas, ["CORES:255,160,0,0,255,0", "AGUARDAR"]);
+    assert.deepStrictEqual(ard.linhas, ["CORES:255,130,0,0,255,0", "AGUARDAR"]);
     await app.js(`quizAPI.enviarSerial("TURNO:2:9:30")`); await dormir(300);
     ard.linhas.length = 0; ard.enviar("ONLINE"); await dormir(400);
-    assert.deepStrictEqual(ard.linhas, ["CORES:255,160,0,0,255,0", "TURNO:2:9:30"]);
+    assert.deepStrictEqual(ard.linhas, ["CORES:255,130,0,0,255,0", "TURNO:2:9:30"]);
     // mesma porta: só atualiza as cores
     ard.linhas.length = 0;
     assert.equal((await app.js(`quizAPI.conectar(${JSON.stringify(porta)},"CORES:255,0,0,0,0,255")`)).ok, true);

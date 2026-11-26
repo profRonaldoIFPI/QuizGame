@@ -327,8 +327,9 @@ QuizGame/AppDesktop/Gabarito/AppElectron/
    - **`F2`**: Painel de conexão: porta serial (ou simulação) e cor de cada botão.
    - **`F3`**: Selecionar e carregar o arquivo `perguntas.json`.
    - **`F5`**: Iniciar o jogo (abre `index.html`).
-   - **`1` / `2`**: Simulam o aperto do botão 1 ou do botão 2.
-   - **`A`, `B`, `C`, `D`...** (na partida): selecionam a alternativa, durante a vez de uma equipe.
+   - **`1` / `2`** (antes do turno): simulam o aperto do botão 1 ou do botão 2.
+   - **`A` a `D`** ou **`1` a `4`** (durante a vez de uma equipe): selecionam a alternativa.
+   - **`Ctrl+Enter`** (na partida): vai para a próxima pergunta, depois de concluída a atual.
    - **`Enter`** (na partida): confirma a resposta (não avança para a próxima pergunta).
    - **`Esc`** (na partida): pausa, com as opções **Continuar o jogo** (ou `Esc` de novo) e **Finalizar o jogo** (placar final com os pontos atuais). Congela cronômetros e sons e ignora os botões. Com o painel de conexão aberto, apenas o fecha.
    - **`Enter` / `Espaço` (na tela do placar)**: Reinicia a partida retornando à tela inicial.
@@ -336,3 +337,23 @@ QuizGame/AppDesktop/Gabarito/AppElectron/
 4. **Testes**:
    - `npm test`: testes de cores e nomes das equipes (`test/equipes.test.js`).
    - `npm run test:e2e`: abre o app e joga com um Arduino falso (`test/e2e/`), cobrindo conexão, aperto, repassagem, tempo esgotado, atalhos de teclado, pausa e placar final. Requer Linux (porta serial virtual) e `python3`; leva cerca de 1 minuto. Para salvar capturas de tela, defina `QUIZ_FOTOS=/pasta/existente`.
+
+---
+
+## 📦 Gerar os executáveis
+
+```bash
+npm install
+npm run dist          # Linux e Windows
+npm run dist:linux    # só Linux
+npm run dist:win      # só Windows
+```
+
+Os arquivos são criados em `dist/` (pasta fora do Git):
+
+| Sistema | Arquivo | Como usar |
+| :--- | :--- | :--- |
+| Linux (64 bits) | `QuizGame-<versão>-linux-x86_64.AppImage` | Dê permissão de execução (`chmod +x`) e abra. Não precisa instalar nem da `libfuse2`. Para usar a placa, o usuário deve estar no grupo `dialout`. |
+| Windows (64 bits) | `QuizGame-<versão>-windows-x64.exe` | Versão portátil: basta abrir. Como não tem assinatura digital, o SmartScreen pode avisar; use **Mais informações → Executar assim mesmo**. |
+
+O executável leva apenas o `perguntas.json` como conjunto padrão. Os demais arquivos de perguntas devem ser copiados junto e abertos com **F3**.

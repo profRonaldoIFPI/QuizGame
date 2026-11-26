@@ -1,20 +1,52 @@
 {
-  "name": "electron_teste",
+  "name": "quiz-game",
   "version": "1.0.0",
-  "description": "",
+  "description": "Jogo de quiz com botões físicos (Electron + Arduino)",
   "license": "ISC",
-  "author": "",
+  "author": "profRonaldoIFPI",
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
     "start": "electron . --no-sandbox",
     "test": "node --test test/*.test.js",
-    "test:e2e": "node test/e2e/conexao.e2e.js && node test/e2e/jogo.e2e.js && node test/e2e/teclado.e2e.js"
+    "test:e2e": "node test/e2e/conexao.e2e.js && node test/e2e/jogo.e2e.js && node test/e2e/teclado.e2e.js",
+    "dist": "electron-builder --linux --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never",
+    "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
-    "electron": "^35.0.0"
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "serialport": "^13.0.0"
+  },
+  "build": {
+    "appId": "br.edu.ifpi.quizgame",
+    "productName": "Quiz Game",
+    "directories": {
+      "output": "dist"
+    },
+    "npmRebuild": false,
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "perguntas.json",
+      "sons/**"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Education",
+      "artifactName": "QuizGame-${version}-linux-${arch}.${ext}"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false,
+      "artifactName": "QuizGame-${version}-windows-${arch}.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   }
 }

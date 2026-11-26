@@ -41,7 +41,19 @@ const { abrir, arduinoFalso, dormir } = require("./app");
     await tecla("D"); assert.deepStrictEqual(await marcadas(), [3]);
     await tecla("z"); assert.deepStrictEqual(await marcadas(), [3]);
 
+    // durante o turno, 1 a 4 também selecionam; os demais números não fazem nada
+    for (const [k, i] of [["1", 0], ["2", 1], ["3", 2], ["4", 3]]) { await tecla(k); assert.deepStrictEqual(await marcadas(), [i], "tecla " + k); }
+    await tecla("0"); await tecla("5"); assert.deepStrictEqual(await marcadas(), [3]);
+    assert.equal(await app.js(`timeAtivo`), 1, "números não trocam a equipe da vez");
+
+    // Ctrl+Enter não pula uma pergunta em andamento
+    const ctrlEnter = async (extra = "") => { await app.js(`window.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",ctrlKey:true,cancelable:true${extra}}))`); await dormir(150); };
+    await ctrlEnter();
+    assert.deepStrictEqual(await app.js(`[indicePerguntaAtual, perguntaConcluida, erros[1]]`), [0, false, 0]);
+
     // pausa no turno: nada anda nem responde ao teclado
+    const decorrido = () => app.js(`Date.now()-inicioTurnoTimestamp`);
+    const antesDaPausa = await decorrido();
     await tecla("Escape"); await tecla("b"); await tecla("Enter");
     assert.deepStrictEqual(await marcadas(), [3]);
     await congelado("turno");
@@ -51,7 +63,7 @@ const { abrir, arduinoFalso, dormir } = require("./app");
     await tecla("Escape"); assert.match(ard.linhas.at(-1), /^TURNO:1:\d+:15$/);
     await app.js(`painelConexao.abrir()`); await tecla("Escape");
     assert.ok(!(await pausaVisivel()), "Esc fecha o painel sem pausar");
-    assert.ok(await app.js(`(Date.now()-inicioTurnoTimestamp) < 2000`), "pausa não conta no tempo da equipe");
+    assert.ok((await decorrido()) - antesDaPausa < 1500, "pausa não conta no tempo da equipe");
 
     // Enter confirma; Enter repetido durante a repassagem não conta outro erro
     const errada = await app.js(`(perguntas[0].respostaCorreta+1)%4`);
@@ -63,6 +75,12 @@ const { abrir, arduinoFalso, dormir } = require("./app");
     await tecla("abcd"[await app.js(`perguntas[0].respostaCorreta`)]); await tecla("Enter");
     assert.deepStrictEqual(await app.js(`[placar[1], placar[2], perguntaConcluida]`), [0, 1, true]);
     await tecla("Enter"); assert.equal(await app.js(`indicePerguntaAtual`), 0, "Enter não avança");
+
+    // Ctrl+Enter avança depois de concluída; pausado ou segurando a tecla, não
+    await tecla("Escape"); await ctrlEnter(); assert.equal(await app.js(`indicePerguntaAtual`), 0); await tecla("Escape");
+    await ctrlEnter(",repeat:true"); assert.equal(await app.js(`indicePerguntaAtual`), 0);
+    await ctrlEnter(); assert.equal(await app.js(`indicePerguntaAtual`), 1);
+    await ctrlEnter(); assert.equal(await app.js(`indicePerguntaAtual`), 1, "não pula a pergunta nova");
 
     // finalizar leva ao placar com os pontos atuais
     await tecla("Escape");

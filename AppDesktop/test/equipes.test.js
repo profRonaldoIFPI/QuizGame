@@ -21,7 +21,7 @@ test("salva par válido e recusa repetido", () => {
 });
 
 test("comando e nomes", () => {
-  assert.equal(E.comandoCores(["amarelo", "verde"]), "CORES:255,160,0,0,255,0");
+  assert.equal(E.comandoCores(["amarelo", "verde"]), "CORES:255,130,0,0,255,0");
   assert.equal(E.nomeTime("amarelo"), "Time Amarelo");
   assert.equal(E.gradientePastel(["amarelo", "verde"]), "linear-gradient(135deg, #fff3b8, #ccf2d5)");
   assert.equal(E.CORES.amarelo.texto, "#1e272e");

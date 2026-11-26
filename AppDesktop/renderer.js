@@ -326,13 +326,15 @@ function mostrarToastTempo(msg) {
 
 /**
  * Atalhos de teclado:
- * - '1' / '2': simulam os botões físicos (didático para uso sem hardware)
- * - 'A', 'B', 'C'...: selecionam a alternativa correspondente
+ * - '1' / '2': antes do turno, simulam os botões físicos (uso sem hardware)
+ * - 'A', 'B', 'C'... ou '1', '2', '3'...: no turno, selecionam a alternativa
  * - Enter: confirma a resposta
+ * - Ctrl+Enter: vai para a próxima pergunta (depois de concluída a atual)
  * - Esc: pausa o jogo (ou continua, se já estiver pausado)
  */
 window.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const proximaPergunta = e.key === "Enter" && (e.ctrlKey || e.metaKey);
+  if (!proximaPergunta && (e.ctrlKey || e.metaKey || e.altKey)) return;
   // defaultPrevented: o Esc já foi usado para fechar o painel de conexão
   if (e.defaultPrevented) return;
   if (window.painelConexao && window.painelConexao.estaAberto()) return;
@@ -353,20 +355,30 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key === "Enter") {
+  if (proximaPergunta) {
+    e.preventDefault();
+    // O botão fica desativado até a pergunta ser concluída
+    if (!e.repeat) btnProximo.click();
+  } else if (e.key === "Enter") {
     // Evita que o Enter também acione o botão ou link que estiver com foco
     e.preventDefault();
     if (!e.repeat) btnConfirmar.click();
+  } else if (botaoPressionado && /^[1-9]$/.test(e.key)) {
+    selecionarAlternativa(Number(e.key) - 1);
   } else if (e.key === "1") {
     processarMensagemSerial("B1");
   } else if (e.key === "2") {
     processarMensagemSerial("B2");
   } else if (/^[a-z]$/i.test(e.key)) {
-    const indice = e.key.toLowerCase().charCodeAt(0) - "a".charCodeAt(0);
-    const alternativa = document.querySelectorAll(".respostas ol li a")[indice];
-    if (alternativa) alternativa.click();
+    selecionarAlternativa(e.key.toLowerCase().charCodeAt(0) - "a".charCodeAt(0));
   }
 });
+
+/** Marca a alternativa pela posição (0 = A), com as mesmas regras do clique. */
+function selecionarAlternativa(indice) {
+  const alternativa = document.querySelectorAll(".respostas ol li a")[indice];
+  if (alternativa) alternativa.click();
+}
 
 // ============================================================================
 // PAUSA DO JOGO

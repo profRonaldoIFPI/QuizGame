@@ -123,7 +123,7 @@ sequenceDiagram
 ## 4. Especificação do Aplicativo (Desktop Electron)
 
 ### 4.1. Integração Serial e Modo Simulação (`index.js` e `preload.js`)
-- **Teclado na partida:** `A`, `B`, `C`... selecionam a alternativa; `Enter` confirma; `Esc` pausa (cronômetros e sons congelados, botões ignorados), com **Continuar o jogo** ou **Finalizar o jogo** (placar final com os pontos atuais).
+- **Teclado na partida:** durante o turno, `A`, `B`, `C`... ou `1`, `2`, `3`... selecionam a alternativa (antes dele, `1` e `2` simulam os botões); `Enter` confirma; `Ctrl+Enter` avança depois de concluída a pergunta; `Esc` pausa (cronômetros e sons congelados, botões ignorados), com **Continuar o jogo** ou **Finalizar o jogo** (placar final com os pontos atuais).
 1. **Painel de Conexão (`F2`, `conexao.js`):** Disponível em todas as telas, inclusive durante a partida. Reúne a porta serial (ou **Simulação, teclas `1` e `2`**), a cor de cada botão (sem repetir) e a prévia do fundo. As cores são salvas quando a conexão dá certo; nomes, telas, placar final e anel seguem a escolha (`equipes.js`).
 2. **Isolamento de Contexto:** Toda comunicação entre o processo principal (`index.js`) e as páginas (`inicio.html`, `index.html`, `placar.html`) passa pela ponte segura `window.quizAPI` exposta via `contextBridge` em `preload.js`.
 
