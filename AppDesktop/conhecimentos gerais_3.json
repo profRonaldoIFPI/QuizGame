@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual estreito marítimo separa a Europa da África, conectando o Oceano Atlântico ao Mar Mediterrâneo?",
+    "respostas": [
+      "Estreito de Bering",
+      "Estreito de Gibraltar",
+      "Estreito de Ormuz",
+      "Estreito de Magalhães"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual civilização pré-colombiana construiu a cidade de Machu Picchu, localizada nos Andes peruanos?",
+    "respostas": [
+      "Asteca",
+      "Maia",
+      "Inca",
+      "Olmeca"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual é o gás mais abundante na atmosfera terrestre, representando cerca de 78% de sua composição?",
+    "respostas": [
+      "Nitrogênio",
+      "Oxigênio",
+      "Dióxido de carbono",
+      "Argônio"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Qual escritor colombiano ganhou o Prêmio Nobel de Literatura em 1982 e é autor da obra 'Cem Anos de Solidão'?",
+    "respostas": [
+      "Jorge Luis Borges",
+      "Mario Vargas Llosa",
+      "Julio Cortázar",
+      "Gabriel García Márquez"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual organela celular é responsável pela produção da maior parte da energia (ATP) nas células eucariontes por meio da respiração celular?",
+    "respostas": [
+      "Ribossomo",
+      "Complexo de Golgi",
+      "Mitocôndria",
+      "Lisossomo"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual fenômeno óptico é responsável pela separação da luz branca nas diversas cores do espectro visível ao atravessar um prisma?",
+    "respostas": [
+      "Dispersão",
+      "Difração",
+      "Polarização",
+      "Interferência"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Por meio de qual tratado, assinado em 1903, o Brasil incorporou oficialmente o território do Acre?",
+    "respostas": [
+      "Tratado de Madri",
+      "Tratado de Petrópolis",
+      "Tratado de Tordesilhas",
+      "Tratado de Methuen"
+    ],
+    "respostaCorreta": 1
+  }
+]

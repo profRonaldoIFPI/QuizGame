@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual deserto, localizado na América do Sul, é considerado o deserto não polar mais seco do mundo?",
+    "respostas": [
+      "Deserto da Patagônia",
+      "Deserto do Atacama",
+      "Deserto de Sonora",
+      "Deserto de Mojave"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual unidade do Sistema Internacional (SI) é utilizada para medir a resistência elétrica?",
+    "respostas": [
+      "Volt",
+      "Ampère",
+      "Ohm",
+      "Watt"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual império da Idade Média foi governado por Justiniano I e teve Constantinopla como sua capital?",
+    "respostas": [
+      "Império Bizantino",
+      "Império Otomano",
+      "Império Austro-Húngaro",
+      "Império Carolíngio"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Quem é o autor da novela 'A Metamorfose', publicada em 1915, que narra a história de Gregor Samsa?",
+    "respostas": [
+      "Thomas Mann",
+      "Hermann Hesse",
+      "Albert Camus",
+      "Franz Kafka"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual vitamina é sintetizada pela pele humana principalmente por meio da exposição à luz solar?",
+    "respostas": [
+      "Vitamina C",
+      "Vitamina D",
+      "Vitamina B12",
+      "Vitamina K"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual cidade foi a primeira capital do Brasil, exercendo essa função entre 1549 e 1763?",
+    "respostas": [
+      "Rio de Janeiro",
+      "Recife",
+      "Salvador",
+      "São Luís"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Como se chama a mudança de estado físico em que uma substância passa diretamente do estado sólido para o gasoso, sem passar pelo líquido?",
+    "respostas": [
+      "Sublimação",
+      "Condensação",
+      "Fusão",
+      "Vaporização"
+    ],
+    "respostaCorreta": 0
+  }
+]

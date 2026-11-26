@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual conjunto de tratados assinados em 1648 encerrou a Guerra dos Trinta Anos na Europa e estabeleceu o conceito moderno de soberania dos Estados nacionais?",
+    "respostas": [
+      "Tratado de Utrecht",
+      "Congresso de Viena",
+      "Paz de Vestfália",
+      "Tratado de Tordesilhas"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual é o nome do processo industrial desenvolvido no início do século XX para sintetizar amônia a partir de nitrogênio atmosférico e hidrogênio, revolucionando a produção de fertilizantes?",
+    "respostas": [
+      "Processo Haber-Bosch",
+      "Processo Ostwald",
+      "Processo Solvay",
+      "Processo Bessemer"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Considerando seus territórios ultramarinos, qual país possui a maior quantidade de fusos horários no mundo?",
+    "respostas": [
+      "Rússia",
+      "Estados Unidos",
+      "Reino Unido",
+      "França"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Quem escreveu o romance distópico 'Nós' (1921), obra pioneira que influenciou diretamente '1984', de George Orwell, e 'Admirável Mundo Novo', de Aldous Huxley?",
+    "respostas": [
+      "Fiódor Dostoiévski",
+      "Ievguêni Zamiátin",
+      "Mikhail Bulgákov",
+      "Aleksandr Soljenítsin"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual império da Antiguidade construiu a cidade de Persépolis como sua capital cerimonial?",
+    "respostas": [
+      "Império Assírio",
+      "Império Babilônico",
+      "Império Aquemênida",
+      "Império Parta"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual é o nome da metaloproteína rica em cobre responsável pelo transporte de oxigênio no sangue de diversos moluscos e artrópodes, conferindo-lhe coloração azulada?",
+    "respostas": [
+      "Mioglobina",
+      "Hemocianina",
+      "Hemoglobina",
+      "Eritrocruorina"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual movimento artístico de vanguarda teve como marco inicial o manifesto publicado por Filippo Tommaso Marinetti em 1909, exaltando a velocidade, a tecnologia e a máquina?",
+    "respostas": [
+      "Futurismo",
+      "Dadaísmo",
+      "Construtivismo",
+      "Cubismo"
+    ],
+    "respostaCorreta": 0
+  }
+]

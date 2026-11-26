@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual é a soma dos ângulos internos de um hexágono?",
+    "respostas": [
+      "540°",
+      "720°",
+      "900°",
+      "1080°"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual é o valor de log₂(32)?",
+    "respostas": [
+      "4",
+      "6",
+      "8",
+      "5"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Ao lançar dois dados comuns de seis faces simultaneamente, qual é a probabilidade de a soma dos resultados ser igual a 7?",
+    "respostas": [
+      "1/6",
+      "1/12",
+      "1/9",
+      "1/4"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Quantos anagramas distintos podem ser formados com as letras da palavra 'CASA'?",
+    "respostas": [
+      "24",
+      "16",
+      "12",
+      "8"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual é a área de um triângulo equilátero cujo lado mede 4 cm?",
+    "respostas": [
+      "2√3 cm²",
+      "4√3 cm²",
+      "8√3 cm²",
+      "16√3 cm²"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Em uma Progressão Aritmética (PA) cujo primeiro termo é 3 e a razão é 4, qual é o 10º termo?",
+    "respostas": [
+      "39",
+      "35",
+      "40",
+      "43"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Um produto que custava R$ 200,00 sofreu um aumento de 20% e, em seguida, um desconto de 20%. Qual passou a ser o preço final do produto?",
+    "respostas": [
+      "R$ 200,00",
+      "R$ 196,00",
+      "R$ 188,00",
+      "R$ 192,00"
+    ],
+    "respostaCorreta": 3
+  }
+]

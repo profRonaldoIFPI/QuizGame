@@ -1,0 +1,92 @@
+[
+  {
+    "pergunta": "Qual é o maior oceano da Terra em extensão e profundidade?",
+    "respostas": [
+      "Oceano Atlântico",
+      "Oceano Índico",
+      "Oceano Pacífico",
+      "Oceano Ártico"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual elemento químico é representado pelo símbolo 'Au' na tabela periódica?",
+    "respostas": [
+      "Prata",
+      "Ouro",
+      "Alumínio",
+      "Argônio"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Quem pintou a obra 'A Noite Estrelada' em 1889?",
+    "respostas": [
+      "Pablo Picasso",
+      "Claude Monet",
+      "Leonardo da Vinci",
+      "Vincent van Gogh"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Em que ano ocorreu a Proclamação da República no Brasil?",
+    "respostas": [
+      "1889",
+      "1822",
+      "1888",
+      "1930"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Qual planeta do Sistema Solar é conhecido por possuir o sistema de anéis mais visível e extenso?",
+    "respostas": [
+      "Júpiter",
+      "Urano",
+      "Saturno",
+      "Netuno"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Quem é o autor do clássico da literatura brasileira 'Dom Casmurro'?",
+    "respostas": [
+      "José de Alencar",
+      "Machado de Assis",
+      "Graciliano Ramos",
+      "Clarice Lispector"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual é o maior órgão do corpo humano?",
+    "respostas": [
+      "Fígado",
+      "Cérebro",
+      "Intestino",
+      "Pele"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual é a capital da Austrália?",
+    "respostas": [
+      "Sydney",
+      "Melbourne",
+      "Camberra",
+      "Brisbane"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual cientista formulou a Teoria da Relatividade?",
+    "respostas": [
+      "Albert Einstein",
+      "Isaac Newton",
+      "Nikola Tesla",
+      "Galileu Galilei"
+    ],
+    "respostaCorreta": 0
+  }
+]

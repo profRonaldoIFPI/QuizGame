@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual cordilheira forma uma barreira natural entre a Europa e a Ásia, estendendo-se majoritariamente pelo território da Rússia?",
+    "respostas": [
+      "Montes Cáucaso",
+      "Alpes",
+      "Montes Urais",
+      "Montes Cárpatos"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual era o nome do navio em que Charles Darwin realizou a expedição científica ao redor do mundo entre 1831 e 1836?",
+    "respostas": [
+      "HMS Beagle",
+      "HMS Endeavour",
+      "HMS Victory",
+      "HMS Challenger"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Qual cientista escocês descobriu a penicilina em 1928, dando início à era dos antibióticos?",
+    "respostas": [
+      "Louis Pasteur",
+      "Alexander Fleming",
+      "Robert Koch",
+      "Edward Jenner"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Quem escreveu o clássico romance 'O Morro dos Ventos Uivantes', publicado originalmente em 1847?",
+    "respostas": [
+      "Jane Austen",
+      "Mary Shelley",
+      "Charlotte Brontë",
+      "Emily Brontë"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual elemento químico metálico, líquido em temperatura ambiente, era historicamente conhecido como 'azougue'?",
+    "respostas": [
+      "Gálio",
+      "Mercúrio",
+      "Bromo",
+      "Césio"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Em que ano foi promulgada a atual Constituição da República Federativa do Brasil, conhecida como 'Constituição Cidadã'?",
+    "respostas": [
+      "1985",
+      "1986",
+      "1988",
+      "1990"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Como se chama o fenômeno astronômico em que a Lua se posiciona entre a Terra e o Sol, projetando sua sombra sobre a superfície terrestre?",
+    "respostas": [
+      "Eclipse solar",
+      "Eclipse lunar",
+      "Solstício",
+      "Equinócio"
+    ],
+    "respostaCorreta": 0
+  }
+]

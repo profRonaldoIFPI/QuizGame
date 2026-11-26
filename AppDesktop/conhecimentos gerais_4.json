@@ -1,0 +1,72 @@
+[
+  {
+    "pergunta": "Qual é o rio mais extenso do continente europeu?",
+    "respostas": [
+      "Rio Danúbio",
+      "Rio Volga",
+      "Rio Reno",
+      "Rio Tâmisa"
+    ],
+    "respostaCorreta": 1
+  },
+  {
+    "pergunta": "Qual é o metal mais abundante na crosta terrestre?",
+    "respostas": [
+      "Alumínio",
+      "Ferro",
+      "Cobre",
+      "Zinco"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Em qual cidade japonesa foi lançada a segunda bomba atômica durante a Segunda Guerra Mundial, em 9 de agosto de 1945?",
+    "respostas": [
+      "Hiroshima",
+      "Tóquio",
+      "Nagasaki",
+      "Quioto"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Qual artista renascentista esculpiu as famosas obras em mármore 'Davi' e 'Pietà'?",
+    "respostas": [
+      "Donatello",
+      "Leonardo da Vinci",
+      "Rafael Sanzio",
+      "Michelangelo"
+    ],
+    "respostaCorreta": 3
+  },
+  {
+    "pergunta": "Qual conflito armado ocorrido no sertão da Bahia, entre 1896 e 1897, teve como líder religioso Antônio Conselheiro?",
+    "respostas": [
+      "Guerra de Canudos",
+      "Guerra do Contestado",
+      "Revolta da Chibata",
+      "Revolução Federalista"
+    ],
+    "respostaCorreta": 0
+  },
+  {
+    "pergunta": "Qual é o nome da grande galáxia espiral mais próxima da Via Láctea?",
+    "respostas": [
+      "Galáxia do Triângulo",
+      "Galáxia do Sombreiro",
+      "Galáxia de Andrômeda",
+      "Galáxia do Redemoinho"
+    ],
+    "respostaCorreta": 2
+  },
+  {
+    "pergunta": "Como se chama o processo fisiológico pelo qual as plantas perdem água na forma de vapor, principalmente através dos estômatos das folhas?",
+    "respostas": [
+      "Fotossíntese",
+      "Transpiração",
+      "Quimiossíntese",
+      "Respiração anaeróbica"
+    ],
+    "respostaCorreta": 1
+  }
+]
