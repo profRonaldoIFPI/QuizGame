@@ -27,7 +27,7 @@ body {
 }
 
 /* O background-color do body será atualizado dinamicamente pelo placar.js
-   conforme o time vencedor (Vermelho, Azul ou Empate). */
+   conforme o time vencedor (equipe 1, equipe 2 ou empate). */
 body {
   display: flex;
   flex-direction: column;
@@ -129,12 +129,14 @@ body {
   transform: translateY(-5px);
 }
 
-.card-equipe.vermelho {
-  background: linear-gradient(145deg, #e74c3c, #c0392b);
+.card-equipe.time1 {
+  background: var(--cor1, #e53935);
+  color: var(--texto1, #ffffff);
 }
 
-.card-equipe.azul {
-  background: linear-gradient(145deg, #3498db, #2980b9);
+.card-equipe.time2 {
+  background: var(--cor2, #1e6fe0);
+  color: var(--texto2, #ffffff);
 }
 
 .card-equipe h2 {

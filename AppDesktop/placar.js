@@ -24,54 +24,37 @@
 
 const params = new URLSearchParams(window.location.search);
 
-let placarVermelho = parseInt(params.get("vermelho"), 10);
-let placarAzul = parseInt(params.get("azul"), 10);
-let tempoJogoTotal = parseInt(params.get("tempo"), 10);
-let tempoVermelho = parseInt(params.get("tempoV"), 10);
-let tempoAzul = parseInt(params.get("tempoA"), 10);
-let errosVermelho = parseInt(params.get("errosV"), 10);
-let errosAzul = parseInt(params.get("errosA"), 10);
+const Equipes = window.Equipes;
+
+// Lê um número dos dados da partida (URL); NaN quando ausente
+const lerParametro = (nome) => parseInt(params.get(nome), 10);
+
+let dados = {
+  placar1: lerParametro("p1"),
+  placar2: lerParametro("p2"),
+  tempoJogoTotal: lerParametro("tempo"),
+  tempo1: lerParametro("tempo1"),
+  tempo2: lerParametro("tempo2"),
+  erros1: lerParametro("erros1"),
+  erros2: lerParametro("erros2"),
+};
 
 // Fallback de segurança: caso os parâmetros não estejam na URL, busca no localStorage
-if (isNaN(placarVermelho) || isNaN(placarAzul)) {
-  const dadosSalvos = localStorage.getItem("dadosPlacar");
-  if (dadosSalvos) {
-    try {
-      const parsed = JSON.parse(dadosSalvos);
-      placarVermelho = parsed.placarVermelho || 0;
-      placarAzul = parsed.placarAzul || 0;
-      tempoJogoTotal = parsed.tempoJogoTotal || 0;
-      tempoVermelho = parsed.tempoVermelho || 0;
-      tempoAzul = parsed.tempoAzul || 0;
-      errosVermelho = parsed.errosVermelho || 0;
-      errosAzul = parsed.errosAzul || 0;
-    } catch (e) {
-      console.error("Erro ao ler dados do localStorage:", e);
-      placarVermelho = 0;
-      placarAzul = 0;
-      tempoJogoTotal = 0;
-      tempoVermelho = 0;
-      tempoAzul = 0;
-      errosVermelho = 0;
-      errosAzul = 0;
-    }
-  } else {
-    placarVermelho = 0;
-    placarAzul = 0;
-    tempoJogoTotal = 0;
-    tempoVermelho = 0;
-    tempoAzul = 0;
-    errosVermelho = 0;
-    errosAzul = 0;
+if (isNaN(dados.placar1) || isNaN(dados.placar2)) {
+  try {
+    dados = JSON.parse(localStorage.getItem("dadosPlacar")) || {};
+  } catch (e) {
+    console.error("Erro ao ler dados do localStorage:", e);
+    dados = {};
   }
 }
 
 // Garante que valores nulos ou inválidos sejam tratados como zero
-if (isNaN(tempoJogoTotal)) tempoJogoTotal = 0;
-if (isNaN(tempoVermelho)) tempoVermelho = 0;
-if (isNaN(tempoAzul)) tempoAzul = 0;
-if (isNaN(errosVermelho)) errosVermelho = 0;
-if (isNaN(errosAzul)) errosAzul = 0;
+const numero = (valor) => (Number.isFinite(valor) ? valor : 0);
+const placar = { 1: numero(dados.placar1), 2: numero(dados.placar2) };
+const tempoResposta = { 1: numero(dados.tempo1), 2: numero(dados.tempo2) };
+const erros = { 1: numero(dados.erros1), 2: numero(dados.erros2) };
+const tempoJogoTotal = numero(dados.tempoJogoTotal);
 
 // ============================================================================
 // 2. ATUALIZAÇÃO DOS ELEMENTOS DO DOM (INTERFACE)
@@ -79,21 +62,14 @@ if (isNaN(errosAzul)) errosAzul = 0;
 
 const tituloVencedor = document.getElementById("titulo-vencedor");
 const subtituloCriterio = document.getElementById("subtitulo-criterio");
-const elPlacarVermelho = document.getElementById("placar-vermelho");
-const elPlacarAzul = document.getElementById("placar-azul");
 const elTempoJogo = document.getElementById("tempo-jogo");
-const elTempoRespVermelho = document.getElementById("tempo-resp-vermelho");
-const elTempoRespAzul = document.getElementById("tempo-resp-azul");
-const elErrosVermelho = document.getElementById("erros-vermelho");
-const elErrosAzul = document.getElementById("erros-azul");
 
 // Preenche os valores gigantes do placar e estatísticas detalhadas
-if (elPlacarVermelho) elPlacarVermelho.innerText = placarVermelho;
-if (elPlacarAzul) elPlacarAzul.innerText = placarAzul;
-if (elTempoRespVermelho) elTempoRespVermelho.innerText = `${tempoVermelho}s`;
-if (elTempoRespAzul) elTempoRespAzul.innerText = `${tempoAzul}s`;
-if (elErrosVermelho) elErrosVermelho.innerText = errosVermelho;
-if (elErrosAzul) elErrosAzul.innerText = errosAzul;
+[1, 2].forEach((n) => {
+  document.getElementById(`placar-${n}`).innerText = placar[n];
+  document.getElementById(`tempo-resp-${n}`).innerText = `${tempoResposta[n]}s`;
+  document.getElementById(`erros-${n}`).innerText = erros[n];
+});
 
 // Formata o cronômetro do tempo total em formato MM:SS
 const minutos = String(Math.floor(tempoJogoTotal / 60)).padStart(2, "0");
@@ -104,69 +80,70 @@ if (elTempoJogo) elTempoJogo.innerText = `${minutos}:${segundos}`;
 // 3. REGRAS DE VITÓRIA E APLICAÇÃO DOS CRITÉRIOS DE DESEMPATE
 // ============================================================================
 
-let vencedor = "EMPATE"; // Possíveis estados: 'VERMELHO', 'AZUL' ou 'EMPATE'
-let textoCriterio = "";
-let coresConfetes = ["#f1c40f", "#e67e22", "#2ecc71", "#9b59b6", "#3498db", "#e74c3c"];
+/**
+ * Aplica os critérios em ordem: mais pontos, menor tempo, menos erros.
+ * Retorna o vencedor (1, 2 ou 0 para empate) e o texto do critério usado.
+ */
+function apurarVencedor(cores) {
+  const nome = (n) => Equipes.CORES[cores[n - 1]].nome;
+  const comparar = (valores) => {
+    const melhor = valores[1] < valores[2] ? 1 : 2;
+    const outro = melhor === 1 ? 2 : 1;
+    return { melhor, texto: `${nome(melhor)} (${valores[melhor]}s) vs ${nome(outro)} (${valores[outro]}s)` };
+  };
 
-if (placarVermelho > placarAzul) {
-  // 1º Critério: Maior número de acertos
-  vencedor = "VERMELHO";
-  textoCriterio = "Vitória por Maior Pontuação!";
-} else if (placarAzul > placarVermelho) {
-  // 1º Critério: Maior número de acertos
-  vencedor = "AZUL";
-  textoCriterio = "Vitória por Maior Pontuação!";
-} else {
-  // EMPATE DE PONTOS! Aplicação dos critérios de desempate:
-  // Critério A: Menor tempo acumulado nas respostas
-  if (tempoVermelho < tempoAzul) {
-    vencedor = "VERMELHO";
-    textoCriterio = `⚡ Desempate por MENOR TEMPO: Vermelho (${tempoVermelho}s) vs Azul (${tempoAzul}s)!`;
-  } else if (tempoAzul < tempoVermelho) {
-    vencedor = "AZUL";
-    textoCriterio = `⚡ Desempate por MENOR TEMPO: Azul (${tempoAzul}s) vs Vermelho (${tempoVermelho}s)!`;
+  if (placar[1] !== placar[2]) {
+    return { vencedor: placar[1] > placar[2] ? 1 : 2, criterio: "Vitória por Maior Pontuação!" };
+  }
+  if (tempoResposta[1] !== tempoResposta[2]) {
+    const { melhor, texto } = comparar(tempoResposta);
+    return { vencedor: melhor, criterio: `⚡ Desempate por MENOR TEMPO: ${texto}!` };
+  }
+  if (erros[1] !== erros[2]) {
+    const melhor = erros[1] < erros[2] ? 1 : 2;
+    const outro = melhor === 1 ? 2 : 1;
+    return {
+      vencedor: melhor,
+      criterio: `🎯 Desempate por MENOS ERROS: ${nome(melhor)} (${erros[melhor]}) vs ${nome(outro)} (${erros[outro]})!`,
+    };
+  }
+  return {
+    vencedor: 0,
+    criterio: `🤝 Empate Absoluto em Pontos (${placar[1]}), Tempo (${tempoResposta[1]}s) e Erros (${erros[1]})!`,
+  };
+}
+
+let coresConfetes = [];
+
+// Aplica as cores do vencedor no fundo, no título e nos confetes
+function exibirResultado(cores) {
+  Equipes.aplicarTema(document.documentElement, cores);
+  const { vencedor, criterio } = apurarVencedor(cores);
+  let titulo = "🤝 Grande Empate!";
+  let corTitulo = "#d35400";
+
+  if (vencedor === 0) {
+    document.body.style.background = Equipes.gradientePastel(cores);
+    coresConfetes = ["#f1c40f", "#e67e22", "#2ecc71", "#9b59b6", "#3498db", "#e74c3c"];
   } else {
-    // Critério B: Menor número de erros cometidos
-    if (errosVermelho < errosAzul) {
-      vencedor = "VERMELHO";
-      textoCriterio = `🎯 Desempate por MENOS ERROS: Vermelho (${errosVermelho}) vs Azul (${errosAzul})!`;
-    } else if (errosAzul < errosVermelho) {
-      vencedor = "AZUL";
-      textoCriterio = `🎯 Desempate por MENOS ERROS: Azul (${errosAzul}) vs Vermelho (${errosVermelho})!`;
-    } else {
-      // Empate absoluto em tudo
-      vencedor = "EMPATE";
-      textoCriterio = `🤝 Empate Absoluto em Pontos (${placarVermelho}), Tempo (${tempoVermelho}s) e Erros (${errosVermelho})!`;
-    }
+    const id = cores[vencedor - 1];
+    const cor = Equipes.CORES[id];
+    titulo = `🏆 ${Equipes.nomeTime(id)} Venceu!`;
+    // Amarelo não tem contraste no cartão branco: o título fica escuro
+    corTitulo = id === "amarelo" ? cor.texto : cor.vivo;
+    document.body.style.background = cor.vivo;
+    coresConfetes = [cor.vivo, cor.pastel, "#f1c40f", "#ffffff"];
   }
+
+  if (tituloVencedor) {
+    tituloVencedor.innerText = titulo;
+    tituloVencedor.style.color = corTitulo;
+  }
+  if (subtituloCriterio) subtituloCriterio.innerText = criterio;
 }
 
-// Aplicação das cores do vencedor no background e paleta dos confetes
-if (vencedor === "VERMELHO") {
-  document.body.style.backgroundColor = "#c0392b";
-  if (tituloVencedor) {
-    tituloVencedor.innerText = "🏆 Time Vermelho Venceu!";
-    tituloVencedor.style.color = "#c0392b";
-  }
-  if (subtituloCriterio) subtituloCriterio.innerText = textoCriterio;
-  coresConfetes = ["#e74c3c", "#c0392b", "#ff7675", "#f1c40f", "#ffffff"];
-} else if (vencedor === "AZUL") {
-  document.body.style.backgroundColor = "#2980b9";
-  if (tituloVencedor) {
-    tituloVencedor.innerText = "🏆 Time Azul Venceu!";
-    tituloVencedor.style.color = "#2980b9";
-  }
-  if (subtituloCriterio) subtituloCriterio.innerText = textoCriterio;
-  coresConfetes = ["#3498db", "#2980b9", "#74b9ff", "#f1c40f", "#ffffff"];
-} else {
-  document.body.style.backgroundColor = "#d35400";
-  if (tituloVencedor) {
-    tituloVencedor.innerText = "🤝 Grande Empate!";
-    tituloVencedor.style.color = "#d35400";
-  }
-  if (subtituloCriterio) subtituloCriterio.innerText = textoCriterio;
-  coresConfetes = ["#f1c40f", "#e67e22", "#2ecc71", "#9b59b6", "#3498db", "#e74c3c"];
-}
+exibirResultado(Equipes.carregar(localStorage));
+window.addEventListener("equipes-alteradas", (e) => exibirResultado(e.detail));
 
 // Botões de navegação e atalhos de teclado (Enter ou Barra de Espaço)
 const btnJogarNovamente = document.getElementById("btn-jogar-novamente");
@@ -185,6 +162,7 @@ if (btnVoltarInicio) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (window.painelConexao && window.painelConexao.estaAberto()) return;
   if (e.key === "Enter" || e.key === " ") {
     window.location.href = "inicio.html";
   }

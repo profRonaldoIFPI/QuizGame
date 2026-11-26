@@ -12,7 +12,7 @@ html, body {
   overflow: hidden;
 }
 body {
-  background-color: rgba(0, 255, 0, 0.2);
+  background: linear-gradient(135deg, var(--pastel1, #ffd1d1), var(--pastel2, #cfe2ff));
   display: flex;
   flex-direction: column;
   transition: background-color 0.35s ease;
@@ -73,8 +73,25 @@ main div {
   font-weight: 900;
   text-align: center;
   grid-area: tempo;
-  border: greenyellow 5px solid;
+  border: #1e272e 5px solid;
   transition: border-color 0.25s ease, transform 0.2s ease;
+}
+/* Disputa liberada: borda branca com contorno escuro */
+main .tempo.liberado {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 4px #1e272e, 0 0 24px #ffffff;
+}
+.clarao-branco {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #ffffff;
+  pointer-events: none;
+  animation: claraoBranco 0.6s ease-out forwards;
+}
+@keyframes claraoBranco {
+  from { opacity: 0.95; }
+  to { opacity: 0; }
 }
 .tempo.urgente {
   border-color: #e74c3c !important;
@@ -143,11 +160,13 @@ footer .pontos {
   box-shadow: 1px 2px 5px #00000060;
 }
 
-.vermelho {
-  background-color: #e74c3c;
+footer .pontos.time1 {
+  background: var(--cor1, #e53935);
+  color: var(--texto1, #ffffff);
 }
-.azul {
-  background-color: #2980b9;
+footer .pontos.time2 {
+  background: var(--cor2, #1e6fe0);
+  color: var(--texto2, #ffffff);
 }
 
 .status-rodape {
@@ -281,11 +300,13 @@ button:disabled, .respostas.desativado {
   font-size: 1.5rem;
   letter-spacing: 1px;
 }
-.vermelho-pill {
-  background: linear-gradient(135deg, #e74c3c, #c0392b);
+.time-pill.time1 {
+  background: var(--cor1, #e53935);
+  color: var(--texto1, #ffffff);
 }
-.azul-pill {
-  background: linear-gradient(135deg, #3498db, #2980b9);
+.time-pill.time2 {
+  background: var(--cor2, #1e6fe0);
+  color: var(--texto2, #ffffff);
 }
 .versus-badge {
   font-size: 2rem;
@@ -308,8 +329,8 @@ button:disabled, .respostas.desativado {
 
 .status-painel {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
 }
 
 .status-item {

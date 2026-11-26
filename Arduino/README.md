@@ -1,62 +1,88 @@
 # Módulo Hardware: Arduino Uno / Nano
 
-Este diretório contém o firmware do circuito de botões e sinalizadores do Quiz Game, desenvolvido em C++ usando o ambiente **PlatformIO**. Ele gerencia os botões físicos usando interrupções de hardware, garantindo total imparcialidade na medição de quem apertou o botão primeiro.
+Firmware do circuito de botões e sinalizadores do Quiz Game, em C++ com **PlatformIO**. Os botões físicos usam interrupções de hardware para decidir com imparcialidade quem apertou primeiro.
+
+O Arduino **não conhece as cores dos botões**: ele trabalha com *botão 1* e *botão 2*, e as cores são enviadas pelo AppDesktop. Assim, dá para trocar o conjunto de botões (vermelho/azul, amarelo/verde ou qualquer outro par) sem regravar a placa.
 
 ---
 
 ## 🔌 Tabela de Pinagem e Ligações
 
-A tabela abaixo descreve as conexões elétricas configuradas no código (`src/main.cpp`):
+| Componente | ID no Wokwi | Pino Arduino | Tipo | Notas |
+| :--- | :---: | :---: | :---: | :--- |
+| **Botão 1** | `btn1` | `A0` | Entrada com pull-up interno | Interrupção de mudança de pino `PCINT8` (`PCINT1_vect`) |
+| **Botão 2** | `btn2` | `2` | Entrada com pull-up interno | Interrupção externa `INT0` (`FALLING`) |
+| **LED do botão 1** | `led1` | `A1` | Saída digital | Com resistor `r2` de 1kΩ |
+| **LED do botão 2** | `led2` | `3` | Saída digital | Com resistor `r1` de 1kΩ |
+| **Anel WS2812 (8 LEDs)** | `anel1:DIN` | `6` | Saída de dados | `VCC` no 5V e `GND` no GND |
 
-| Componente | Pino Arduino | Tipo de Entrada/Saída | Configuração/Notas |
-| :--- | :---: | :---: | :--- |
-| **Botão Vermelho** | `2` | Entrada com Pull-up interno | Aciona Interrupção Externa `INT0` (vai a `LOW` ao pressionar) |
-| **Botão Azul** | `3` | Entrada com Pull-up interno | Aciona Interrupção Externa `INT1` (vai a `LOW` ao pressionar) |
-| **LED Indicador Vermelho** | `13` | Saída Digital | Acende fixo se o jogador Vermelho bater primeiro |
-| **LED Indicador Azul** | `4` | Saída Digital | Acende fixo se o jogador Azul bater primeiro |
-| **LED RGB - Canal Vermelho** | `11` | Saída Analógica (PWM) | Usado para efeito arco-íris e indicação estática |
-| **LED RGB - Canal Verde** | `9` | Saída Analógica (PWM) | Usado para efeito arco-íris e indicação estática |
-| **LED RGB - Canal Azul** | `10` | Saída Analógica (PWM) | Usado para efeito arco-íris e indicação estática |
-| **Buzzer / Sirene** | `8` | Saída Digital | Emite sinal sonoro senoidal de alerta por 2 segundos |
+A cor dos LEDs individuais é a do LED que você montar; use a mesma cor escolhida no app para o botão. No `diagram.json` eles são vermelho (botão 1) e azul (botão 2).
+
+### Alimentação do anel
+O brilho é limitado pela constante `BRILHO` em `src/main.cpp` (60 de 255), para o anel poder ser alimentado pela USB. Aumente com cuidado: 8 LEDs em branco com brilho máximo podem consumir cerca de 480 mA. Alguns módulos identificam o pino de entrada como `IN` ou `DI`; use a entrada, nunca `DOUT`.
+
+---
+
+## 🌈 O que o anel mostra
+
+| Momento | Animação |
+| :--- | :--- |
+| Aguardando (leitura da pergunta) | Arco multicolorido girando |
+| Disputa liberada | Branco, com um pulso e depois fixo |
+| Turno de uma equipe | Na cor do botão: apaga um LED por segundo, depois acende um por segundo, repetindo o ciclo de 16 s |
+
+A biblioteca usada é a **Adafruit NeoPixel** (baixada automaticamente pelo PlatformIO). Todas as animações usam `millis()`, sem `delay()`.
 
 ---
 
 ## ⚡ O conceito de Interrupção de Hardware
 
-Para um jogo de reflexo rápido, ler os botões usando a técnica tradicional de *polling* (verificação repetitiva dentro do `loop()`) pode gerar atrasos ou injustiças caso um botão seja pressionado exatamente enquanto o Arduino está executando outra tarefa (como processar a transição suave de cores do LED RGB ou tocar a sirene).
+Ler os botões apenas por *polling* no `loop()` pode gerar atraso caso um botão seja pressionado enquanto o Arduino faz outra tarefa. Por isso o projeto usa interrupções:
 
-Por isso, este projeto utiliza **Interrupções de Hardware (External Interrupts)**:
-* O microcontrolador ATmega328P (do Arduino Uno/Nano) possui pinos dedicados (`2` e `3`) conectados à linha de interrupção interna.
-* Quando qualquer um desses pinos muda de estado lógico (neste caso, transição de `HIGH` para `LOW` - borda de descida/`FALLING`), o processador suspende imediatamente a execução normal do loop principal para executar a função associada (chamada **ISR - Interrupt Service Routine**).
-* Código correspondente em `setup()`:
-  ```cpp
-  attachInterrupt(digitalPinToInterrupt(btn_azul), ISR_azul, FALLING);
-  attachInterrupt(digitalPinToInterrupt(btn_vermelho), ISR_vermelho, FALLING);
-  ```
-* No momento em que a primeira ISR roda, a flag global `jogo_travado` é imediatamente definida como `true`. Isso garante que pressões de botões subsequentes sejam completamente desconsideradas até que o jogo seja redefinido pelo computador.
+* **`INT0` para o botão 2 (pino `2`)**: `attachInterrupt(digitalPinToInterrupt(btn2), ISR_btn2, FALLING)`.
+* **`PCINT8` / `PCINT1_vect` para o botão 1 (pino `A0`)**: habilitada com `PCICR |= (1 << PCIE1)` e `PCMSK1 |= (1 << PCINT8)`.
+* Na primeira interrupção, `jogo_travado` vira `true`, bloqueando o outro botão até a próxima liberação.
 
 ---
 
-## 📨 Protocolo Serial (Ponto de Vista do Arduino)
+## 📨 Protocolo Serial (9600 bps)
 
-O Arduino comunica-se com o computador pela porta serial a **9600 bps**.
+### Mensagens enviadas pelo Arduino
+| Mensagem | Significado |
+| :--- | :--- |
+| `ONLINE` | Placa pronta (no boot ou em resposta a `OLA`). O app responde com as cores. |
+| `PRONTO` | Disputa liberada. |
+| `B1` / `B2` | Botão que chegou primeiro. |
 
-### Mensagens Enviadas (Saídas)
-Assim que um jogador vence a disputa:
-* Envia `"AZUL\r\n"` ou `"VERMELHO\r\n"` via Serial.
-* Ativa o buzzer por 2 segundos e mantém o LED vencedor aceso.
+### Mensagens recebidas pelo Arduino
+| Mensagem | Efeito |
+| :--- | :--- |
+| `OLA` | Responde `ONLINE`. |
+| `CORES:r,g,b,r,g,b` | Define as cores dos botões 1 e 2. |
+| `AGUARDAR` (ou `APAGAR`, `SILENCIAR`) | Trava os botões e mostra a animação multicolorida. |
+| `LIBERAR` (ou `L`, `REINICIAR`) | Destrava os botões, acende branco e responde `PRONTO`. |
+| `TURNO:equipe:restante:total` | Trava os botões, acende o LED da equipe (1 ou 2) e desenha a contagem. |
 
-### Mensagens Recebidas (Entradas)
-Para liberar o jogo para a próxima rodada, o computador deve enviar:
-* `"L\n"` ou `"LIBERAR\n"`.
-* Ao receber o comando, o Arduino limpa as variáveis de controle, apaga os LEDs e responde com `"PRONTO\r\n"`, indicando que está pronto para o próximo round.
+Mensagens incompletas ou com valores fora da faixa são ignoradas.
 
 ---
 
-## 💻 Simulação no Wokwi
+## 🧪 Teste da lógica no computador
 
-O projeto está configurado para simulação no **Wokwi** através dos arquivos:
-* `wokwi.toml`: Define o arquivo ELF de compilação.
-* `diagram.json`: Define as conexões elétricas e posicionamento virtual de todos os botões, LEDs e buzzer.
+```bash
+g++ -std=c++11 -Wall -Iinclude test/host/teste_anel.cpp -o /tmp/teste_anel && /tmp/teste_anel
+```
 
-Para rodar a simulação integrada no VS Code, certifique-se de ter a extensão oficial do Wokwi instalada e inicie o simulador.
+---
+
+## 💻 Compilação e simulação no Wokwi
+
+```bash
+pio run                  # compila
+pio run --target upload  # grava na placa
+```
+
+* `wokwi.toml`: aponta para o firmware compilado.
+* `diagram.json`: circuito virtual com botões, LEDs e anel.
+
+Com a extensão do Wokwi no VS Code, compile e inicie o simulador.

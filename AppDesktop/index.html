@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quiz Game</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="conexao.css" />
 </head>
 
 <body>
@@ -32,21 +33,27 @@
   <footer>
     <div class="placar">
       <p>Placar:</p>
-      <p class="pontos vermelho" title="Clique esq: +1 | Clique dir: -1">0</p>
+      <p class="pontos time1" title="Clique esq: +1 | Clique dir: -1">0</p>
       <p>X</p>
-      <p class="pontos azul" title="Clique esq: +1 | Clique dir: -1">0</p>
+      <p class="pontos time2" title="Clique esq: +1 | Clique dir: -1">0</p>
     </div>
     <div class="tempo-partida">
       <p>Tempo de jogo:</p>
       <p id="cronometro-geral">00:00</p>
     </div>
     <div class="status-rodape">
-      <span id="badge-serial" class="badge-info">⌨️ Simulação (V/A)</span>
+      <span id="badge-tempo-leitura" class="badge-info clicavel"
+        title="Clique para alterar o tempo de leitura (anel multicolorido)">📖 Leitura: 5s</span>
+      <span id="badge-tempo" class="badge-info clicavel"
+        title="Clique para alterar o tempo de contagem regressiva de resposta">⏱️ Resposta: 30s</span>
+      <span id="badge-serial" class="badge-info">⌨️ Simulação (1/2)</span>
       <span id="badge-som" class="badge-info clicavel" title="Clique para ativar/desativar som (M)">🔊 Som: ON</span>
     </div>
   </footer>
 
   <script src="audio.js"></script>
+  <script src="equipes.js"></script>
+  <script src="conexao.js"></script>
   <script src="renderer.js"></script>
 </body>
 

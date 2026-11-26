@@ -24,10 +24,21 @@ contextBridge.exposeInMainWorld("quizAPI", {
   // Aciona ações do menu diretamente pelos botões da interface (inicio.html)
   executarAcaoMenu: (acao) => ipcRenderer.invoke("acao-menu", acao),
 
-  // Envia um comando serial para o Arduino ("LIBERAR", "SET_AZUL", "SET_VERMELHO", "APAGAR")
+  // Lista os caminhos das portas seriais disponíveis
+  listarPortas: () => ipcRenderer.invoke("listar-portas"),
+
+  // Conecta à porta (ou "SIMULACAO") e envia as cores dos botões
+  conectar: (porta, comandoCores) => ipcRenderer.invoke("conectar", porta, comandoCores),
+
+  // Escuta o menu/F2 pedindo a abertura do painel de conexão
+  onAbrirPainelConexao: (callback) => {
+    ipcRenderer.on("abrir-painel-conexao", () => callback());
+  },
+
+  // Envia um comando serial para o Arduino ("LIBERAR", "AGUARDAR", "TURNO:1:12:30")
   enviarSerial: (comando) => ipcRenderer.send("enviar-serial", comando),
 
-  // Escuta mensagens vindas da porta serial do Arduino ("PRONTO", "VERMELHO", "AZUL")
+  // Escuta mensagens vindas da porta serial do Arduino ("PRONTO", "B1", "B2")
   onSerialMensagem: (callback) => {
     ipcRenderer.on("serial-mensagem", (_event, dados) => callback(dados));
   },
@@ -46,5 +57,16 @@ contextBridge.exposeInMainWorld("quizAPI", {
   onAjustarFonte: (callback) => {
     ipcRenderer.on("ajustar-fonte", (_event, acao) => callback(acao));
   },
+
+  // Escuta alteração do tempo de contagem regressiva de resposta via Menu do Sistema
+  onConfigurarTempo: (callback) => {
+    ipcRenderer.on("configurar-tempo", (_event, segundos) => callback(segundos));
+  },
+
+  // Escuta alteração do tempo de leitura da pergunta via Menu do Sistema
+  onConfigurarTempoLeitura: (callback) => {
+    ipcRenderer.on("configurar-tempo-leitura", (_event, segundos) => callback(segundos));
+  },
 });
+
 

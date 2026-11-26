@@ -7,6 +7,7 @@
   <title>Quiz Game - Placar Final</title>
   <!-- Folha de estilos modular e desacoplada -->
   <link rel="stylesheet" href="placar.css" />
+  <link rel="stylesheet" href="conexao.css" />
 </head>
 
 <body>
@@ -23,26 +24,26 @@
 
     <!-- Exibição do placar gigante e estatísticas por equipe -->
     <div class="placar-wrapper">
-      <!-- Cartão do Time Vermelho -->
-      <div class="card-equipe vermelho">
-        <!-- <h2>Time Vermelho</h2> -->
-        <span id="placar-vermelho" class="pontuacao-grande">0</span>
+      <!-- Cartão da equipe 1 -->
+      <div class="card-equipe time1">
+        <!-- <h2>Equipe 1</h2> -->
+        <span id="placar-1" class="pontuacao-grande">0</span>
         <div class="stats-card">
-          <span>⏱️ Resposta: <strong id="tempo-resp-vermelho">0s</strong></span>
-          <span>❌ Erros: <strong id="erros-vermelho">0</strong></span>
+          <span>⏱️ Resposta: <strong id="tempo-resp-1">0s</strong></span>
+          <span>❌ Erros: <strong id="erros-1">0</strong></span>
         </div>
       </div>
 
       <!-- Separador central -->
       <div class="separador-x">X</div>
 
-      <!-- Cartão do Time Azul -->
-      <div class="card-equipe azul">
-        <!-- <h2>Time Azul</h2> -->
-        <span id="placar-azul" class="pontuacao-grande">0</span>
+      <!-- Cartão da equipe 2 -->
+      <div class="card-equipe time2">
+        <!-- <h2>Equipe 2</h2> -->
+        <span id="placar-2" class="pontuacao-grande">0</span>
         <div class="stats-card">
-          <span>⏱️ Resposta: <strong id="tempo-resp-azul">0s</strong></span>
-          <span>❌ Erros: <strong id="erros-azul">0</strong></span>
+          <span>⏱️ Resposta: <strong id="tempo-resp-2">0s</strong></span>
+          <span>❌ Erros: <strong id="erros-2">0</strong></span>
         </div>
       </div>
     </div>
@@ -62,6 +63,8 @@
 
   <!-- Gerenciador de áudio e script de regras de desempate e animação -->
   <script src="audio.js"></script>
+  <script src="equipes.js"></script>
+  <script src="conexao.js"></script>
   <script src="placar.js"></script>
 </body>
 

@@ -36,14 +36,15 @@ let mainWindow = null;
 // Objeto da porta serial ativa conectada ao Arduino
 let port = null;
 
-// Parser responsável por quebrar os bytes recebidos em linhas de texto (\r\n)
-let parser = null;
+// Comando com as cores dos botões e último estado enviado (reenviados em "ONLINE")
+let comandoCores = null;
+let ultimoEstado = "AGUARDAR";
 
 // Flag que indica se a conexão serial está estabelecida (física ou simulada)
 let portaConectada = false;
 
 // Nome ou caminho da porta serial selecionada (ex: "COM3" no Windows, "/dev/ttyUSB0" no Linux ou "Simulada")
-let portaNome = "Simulada (Teclado V/A)";
+let portaNome = "Simulada (Teclas 1 / 2)";
 
 // Armazena em memória o array com as perguntas carregadas do arquivo JSON
 let perguntasCarregadas = null;
@@ -102,10 +103,15 @@ function notificarStatus() {
  * Envia uma mensagem de texto (string) para o Arduino através da porta serial.
  * Adiciona o terminador "\r\n" ao final para que a leitura no Arduino (Serial.readStringUntil) funcione.
  * 
- * @param {string} mensagem - Texto do comando a ser enviado (ex: "LIBERAR", "SET_AZUL", "SET_VERMELHO", "APAGAR").
+ * @param {string} mensagem - Comando a ser enviado (ex: "LIBERAR", "AGUARDAR", "TURNO:1:12:30").
  */
 function enviarSerial(mensagem) {
   const cmd = (mensagem || "").trim().toUpperCase();
+
+  // Memoriza o estado da rodada para reenviá-lo caso a placa reinicie
+  if (cmd === "AGUARDAR" || cmd === "LIBERAR" || cmd.startsWith("TURNO:")) {
+    ultimoEstado = cmd;
+  }
 
   // Se existir uma porta física aberta, escreve diretamente nela
   if (port && port.isOpen) {
@@ -131,6 +137,88 @@ function enviarSerial(mensagem) {
       }, 30);
     }
   }
+}
+
+/**
+ * Trata uma linha recebida do Arduino.
+ * "ONLINE" significa que a placa acabou de ligar (ou respondeu a "OLA"):
+ * reenviamos as cores e o estado atual. As demais linhas vão para a interface.
+ */
+function tratarLinhaArduino(msg) {
+  if (msg === "ONLINE") {
+    if (comandoCores) enviarSerial(comandoCores);
+    enviarSerial(ultimoEstado);
+    return;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("serial-mensagem", msg);
+  }
+}
+
+/** Fecha a porta física atual (se houver) sem alterar o status exibido. */
+function fecharPortaAtual() {
+  const antiga = port;
+  port = null;
+  if (antiga && antiga.isOpen) antiga.close();
+}
+
+/**
+ * Conecta à porta escolhida no painel (ou ativa a simulação) e envia as cores.
+ * @param {string} caminho - Caminho da porta serial ou "SIMULACAO".
+ * @param {string} cores - Comando "CORES:r,g,b,r,g,b".
+ */
+async function conectarPorta(caminho, cores) {
+  if (caminho === "SIMULACAO") {
+    fecharPortaAtual();
+    comandoCores = cores;
+    portaConectada = true;
+    portaNome = "Simulada (Teclas 1 / 2)";
+  } else if (port && port.isOpen && port.path === caminho) {
+    // Mesma porta: não reabre (isso reiniciaria a placa), apenas troca as cores
+    comandoCores = cores;
+    enviarSerial(cores);
+  } else {
+    let nova;
+    try {
+      nova = new SerialPort({ path: caminho, baudRate: 9600, autoOpen: false });
+      await new Promise((resolve, reject) => nova.open((err) => (err ? reject(err) : resolve())));
+    } catch (err) {
+      return { ok: false, erro: err.message, status: obterStatusAtual() };
+    }
+
+    fecharPortaAtual();
+    port = nova;
+    comandoCores = cores;
+
+    // Eventos de uma porta já substituída são ignorados
+    nova.on("error", (err) => {
+      if (port !== nova) return;
+      dialog.showErrorBox("Erro na Porta Serial", err.message);
+      portaConectada = false;
+      portaNome = "Erro / Desconectada";
+      notificarStatus();
+    });
+    nova.on("close", () => {
+      if (port !== nova) return;
+      portaConectada = false;
+      portaNome = "Desconectada";
+      notificarStatus();
+    });
+    nova.pipe(new ReadlineParser({ delimiter: "\r\n" })).on("data", (data) => {
+      if (port === nova) tratarLinhaArduino(data.toString().trim());
+    });
+
+    // Se a placa não reiniciar ao abrir a porta, pedimos que ela se apresente
+    setTimeout(() => {
+      if (port === nova) enviarSerial("OLA");
+    }, 2000);
+
+    portaConectada = true;
+    portaNome = caminho;
+  }
+
+  notificarStatus();
+  return { ok: true, status: obterStatusAtual() };
 }
 
 // ============================================================================
@@ -161,90 +249,11 @@ const createWindow = () => {
 // 4. AÇÕES DE MENU E CONTROLE DA APLICAÇÃO
 // ============================================================================
 
-async function acaoConectarBotoes() {
-  try {
-    const ports = await SerialPort.list();
-    const portPaths = ports.map((p) => p.path);
-
-    const options = [
-      ...portPaths,
-      "Simular Conexão (Modo Teste)",
-      "Cancelar",
-    ];
-
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: "question",
-      buttons: options,
-      defaultId: 0,
-      title: "Conectar botões",
-      message:
-        ports.length > 0
-          ? "Selecione a porta serial do Arduino:"
-          : "Nenhuma porta serial física encontrada. Selecione uma opção:",
-    });
-
-    // Se o usuário selecionou uma porta serial física existente
-    if (response < portPaths.length) {
-      const selectedPath = portPaths[response];
-
-      if (port && port.isOpen) {
-        port.close();
-      }
-
-      port = new SerialPort({ path: selectedPath, baudRate: 9600 });
-      parser = port.pipe(new ReadlineParser({ delimiter: "\r\n" }));
-
-      port.on("error", (err) => {
-        dialog.showErrorBox("Erro na Porta Serial", err.message);
-        portaConectada = false;
-        portaNome = "Erro / Desconectada";
-        notificarStatus();
-      });
-
-      port.on("close", () => {
-        portaConectada = false;
-        portaNome = "Desconectada";
-        notificarStatus();
-      });
-
-      parser.on("data", (data) => {
-        const msg = data.toString().trim();
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("serial-mensagem", msg);
-        }
-      });
-
-      portaConectada = true;
-      portaNome = selectedPath;
-      notificarStatus();
-
-      await dialog.showMessageBox(mainWindow, {
-        type: "info",
-        title: "Conexão Estabelecida",
-        message: `Botões conectados com sucesso na porta ${portaNome}!`,
-      });
-    }
-    // Se o usuário optou pelo Modo Simulação
-    else if (options[response] === "Simular Conexão (Modo Teste)") {
-      if (port && port.isOpen) {
-        port.close();
-      }
-      port = null;
-      portaConectada = true;
-      portaNome = "Simulada (Teclas V / A)";
-      notificarStatus();
-
-      await dialog.showMessageBox(mainWindow, {
-        type: "info",
-        title: "Modo Simulação",
-        message:
-          "Conexão de botões simulada ativada com sucesso!\nUse as teclas 'V' (Vermelho) e 'A' (Azul) para jogar.",
-      });
-    }
-  } catch (err) {
-    dialog.showErrorBox("Erro ao listar portas seriais", err.message);
+// A escolha de porta e cores é feita no painel da própria interface (conexao.js)
+function acaoConectarBotoes() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("abrir-painel-conexao");
   }
-  return obterStatusAtual();
 }
 
 async function acaoAbrirPerguntas() {
@@ -289,14 +298,155 @@ function acaoIniciarJogo() {
   }
   if (!portaConectada) {
     portaConectada = true;
-    portaNome = "Simulada (Teclas V / A)";
+    portaNome = "Simulada (Teclas 1 / 2)";
   }
   mainWindow.loadFile("index.html");
-  enviarSerial("LIBERAR");
+  enviarSerial("AGUARDAR");
   return obterStatusAtual();
 }
 
+/**
+ * Permite ao apresentador definir o tempo da contagem regressiva de resposta (em segundos)
+ * através do menu nativo da aplicação.
+ */
+async function acaoConfigurarTempo(segundosPredefinido) {
+  let tempoEscolhido = segundosPredefinido;
+
+  if (!tempoEscolhido) {
+    const opcoes = ["15 segundos", "20 segundos", "30 segundos (Padrão)", "45 segundos", "60 segundos", "Cancelar"];
+    const valores = [15, 20, 30, 45, 60];
+
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: "question",
+      buttons: opcoes,
+      defaultId: 2,
+      cancelId: 5,
+      title: "Configurar Tempo de Resposta",
+      message: "Selecione o tempo da contagem regressiva para cada resposta:",
+    });
+
+    if (response >= 0 && response < valores.length) {
+      tempoEscolhido = valores[response];
+    } else {
+      return;
+    }
+  }
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("configurar-tempo", tempoEscolhido);
+  }
+}
+
+/**
+ * Permite ao apresentador definir o tempo de leitura da pergunta (botões travados e anel multicolorido)
+ * através do menu nativo da aplicação.
+ */
+async function acaoConfigurarTempoLeitura(segundosPredefinido) {
+  let tempoEscolhido = segundosPredefinido;
+
+  if (tempoEscolhido === undefined) {
+    const opcoes = ["3 segundos", "5 segundos (Padrão)", "8 segundos", "10 segundos", "15 segundos", "Cancelar"];
+    const valores = [3, 5, 8, 10, 15];
+
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: "question",
+      buttons: opcoes,
+      defaultId: 1,
+      cancelId: 5,
+      title: "Configurar Tempo de Leitura",
+      message: "Selecione o tempo de leitura da pergunta (botões travados antes de liberar):",
+    });
+
+    if (response >= 0 && response < valores.length) {
+      tempoEscolhido = valores[response];
+    } else {
+      return;
+    }
+  }
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("configurar-tempo-leitura", tempoEscolhido);
+  }
+}
+
 const menuTemplate = [
+  {
+    label: "Jogo",
+    submenu: [
+      {
+        label: "Iniciar Jogo",
+        accelerator: "F5",
+        click: () => acaoIniciarJogo(),
+      },
+      {
+        type: "separator",
+      },
+      {
+        label: "Tempo de Leitura (Aguardando)",
+        submenu: [
+          {
+            label: "3 segundos",
+            click: () => acaoConfigurarTempoLeitura(3),
+          },
+          {
+            label: "5 segundos (Padrão)",
+            click: () => acaoConfigurarTempoLeitura(5),
+          },
+          {
+            label: "8 segundos",
+            click: () => acaoConfigurarTempoLeitura(8),
+          },
+          {
+            label: "10 segundos",
+            click: () => acaoConfigurarTempoLeitura(10),
+          },
+          {
+            label: "15 segundos",
+            click: () => acaoConfigurarTempoLeitura(15),
+          },
+          {
+            type: "separator",
+          },
+          {
+            label: "Selecionar tempo...",
+            click: () => acaoConfigurarTempoLeitura(),
+          },
+        ],
+      },
+      {
+        label: "Tempo de Resposta",
+        submenu: [
+          {
+            label: "15 segundos",
+            click: () => acaoConfigurarTempo(15),
+          },
+          {
+            label: "20 segundos",
+            click: () => acaoConfigurarTempo(20),
+          },
+          {
+            label: "30 segundos (Padrão)",
+            click: () => acaoConfigurarTempo(30),
+          },
+          {
+            label: "45 segundos",
+            click: () => acaoConfigurarTempo(45),
+          },
+          {
+            label: "60 segundos",
+            click: () => acaoConfigurarTempo(60),
+          },
+          {
+            type: "separator",
+          },
+          {
+            label: "Outro tempo...",
+            click: () => acaoConfigurarTempo(),
+          },
+        ],
+      },
+    ],
+  },
   {
     label: "Opções",
     submenu: [
@@ -396,11 +546,14 @@ ipcMain.handle("obter-status", () => {
 });
 
 ipcMain.handle("acao-menu", async (_event, acao) => {
-  if (acao === "conectar-botoes") return await acaoConectarBotoes();
   if (acao === "abrir-perguntas") return await acaoAbrirPerguntas();
   if (acao === "iniciar-jogo") return acaoIniciarJogo();
   return obterStatusAtual();
 });
+
+ipcMain.handle("listar-portas", async () => (await SerialPort.list()).map((p) => p.path));
+
+ipcMain.handle("conectar", (_event, caminho, cores) => conectarPorta(caminho, cores));
 
 ipcMain.on("enviar-serial", (_event, msg) => {
   enviarSerial(msg);

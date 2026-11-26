@@ -1,6 +1,6 @@
 # PeR Game - Quiz Game Desktop (Electron + Arduino)
 
-Este projeto é um jogo de perguntas e respostas estilo *"Passa ou Repassa"*, projetado para disputas entre duas equipes (**Time Vermelho** e **Time Azul**). O sistema integra uma interface gráfica desktop desenvolvida em **Electron (HTML5, CSS3, JavaScript)** com um sistema de controle físico microcontrolado via **Arduino (Serial/USB)**.
+Este projeto é um jogo de perguntas e respostas estilo *"Passa ou Repassa"*, projetado para disputas entre duas equipes (uma por botão, com as cores escolhidas no painel de conexão: vermelho, azul, amarelo ou verde). O sistema integra uma interface gráfica desktop desenvolvida em **Electron (HTML5, CSS3, JavaScript)** com um sistema de controle físico microcontrolado via **Arduino (Serial/USB)**.
 
 ---
 
@@ -37,14 +37,16 @@ sequenceDiagram
     Main->>Quiz: mainWindow.loadFile("index.html")
     Quiz->>Main: ipcRenderer.invoke("obter-perguntas")
     Main-->>Quiz: Retorna lista JSON de perguntas
-    Quiz->>Quiz: carregarPergunta() (Fundo Verde de Espera)
-    Quiz->>Main: ipcRenderer.send("enviar-serial", "REINICIAR")
-    Main->>Jogador: Serial: "REINICIAR\r\n" (Libera botões no Arduino)
+    Quiz->>Quiz: carregarPergunta() (Fundo em gradiente pastel)
+    Quiz->>Main: ipcRenderer.send("enviar-serial", "AGUARDAR")
+    Quiz->>Main: Fim da leitura: "LIBERAR"
+    Main->>Jogador: Serial: "LIBERAR" (anel branco, botões valendo)
 
     Note over Jogador,Quiz: 2. Disputa pelo Botão Físico
-    Jogador->>Main: Serial envia "VERMELHO" ou "AZUL"
-    Main->>Quiz: mainWindow.webContents.send("serial-mensagem", "VERMELHO")
-    Quiz->>Quiz: ativarTurnoEquipe("VERMELHO")
+    Jogador->>Main: Serial envia "B1" ou "B2"
+    Main->>Quiz: mainWindow.webContents.send("serial-mensagem", "B1")
+    Quiz->>Quiz: ativarTurnoEquipe(1)
+    Quiz->>Main: "TURNO:equipe:restante:total" a cada segundo
     Quiz->>Quiz: Inicia timer 30s & Inicia cronometragem da equipe
     Quiz->>Quiz: Fundo da tela muda para a cor da equipe ativa
 
@@ -55,8 +57,8 @@ sequenceDiagram
         Quiz->>Quiz: concluirPergunta()
     else Resposta Errada / Estouro de Tempo (1ª Tentativa)
         Quiz->>Quiz: repassarVez() (2ª tentativa)
-        Quiz->>Quiz: timeAtivo muda para adversário ("AZUL")
-        Quiz->>Main: ipcRenderer.send("enviar-serial", "REINICIAR")
+        Quiz->>Quiz: timeAtivo muda para o adversário
+        Quiz->>Main: ipcRenderer.send("enviar-serial", "TURNO:2:30:30")
         Quiz->>Quiz: Reinicia tempo de 30s para o adversário
     else Resposta Errada / Estouro de Tempo (2ª Tentativa)
         Quiz->>Quiz: concluirPerguntaSemPontuar()
@@ -83,7 +85,7 @@ A tela do quiz funciona como uma máquina de estados finitos que reage a eventos
 ```mermaid
 stateDiagram-v2
     [*] --> AguardandoBotao: carregarPergunta()
-    AguardandoBotao --> TurnoEquipe1: Arduino envia cor ("VERMELHO" / "AZUL")
+    AguardandoBotao --> TurnoEquipe1: Arduino envia "B1" / "B2"
     
     state TurnoEquipe1 {
         [*] --> Contagem30s
@@ -122,11 +124,11 @@ stateDiagram-v2
 | Função | Finalidade |
 | :--- | :--- |
 | `init()` | Pede as perguntas ao Processo Principal via `ipcRenderer.invoke("obter-perguntas")`, zera contadores e inicia o cronômetro do jogo. |
-| `carregarPergunta()` | Monta o HTML das alternativas (`<ol><li><a>`), redefine o fundo verde neutro, trava alternativas e notifica o Arduino (`REINICIAR`). |
-| `ativarTurnoEquipe(equipe)` | Acionada quando o Arduino envia `"VERMELHO"` ou `"AZUL"`. Muda o fundo da tela para a cor da equipe, inicia a contagem de 30s e marca o timestamp inicial de resposta. |
+| `carregarPergunta()` | Monta o HTML das alternativas (`<ol><li><a>`), pinta o gradiente pastel, trava alternativas e notifica o Arduino (`AGUARDAR`). |
+| `ativarTurnoEquipe(equipe)` | Acionada quando o Arduino envia `"B1"` ou `"B2"`. Muda o fundo da tela para a cor da equipe, inicia a contagem de 30s e marca o timestamp inicial de resposta. |
 | `iniciarTimerPergunta()` | Intervalo de 1s que decrementa o contador. Sinaliza visualmente com borda vermelha quando faltam menos de 10s. |
 | `tratarEstouroTempo()` | Acionada ao zerar os 30s. Computa erro e 30s de tempo para a equipe ativa. Se for a 1ª vez, repassa a vez; se for a 2ª, encerra a pergunta. |
-| `repassarVez()` | Transfere a vez para o adversário (`tentativaNumero = 2`), inverte a cor do fundo, reseta o tempo para 30s e reinicia os botões no Arduino. |
+| `repassarVez()` | Transfere a vez para o adversário (`tentativaNumero = 2`), inverte a cor do fundo, reseta o tempo e envia o `TURNO` do adversário ao Arduino. |
 | `revelarRespostaCorreta()` | Aplica classes CSS `.correta` (verde) e `.incorreta` (vermelho) nas alternativas. |
 | `concluirPergunta()` | Trava as alternativas, para o timer e habilita o avanço. Se for a última pergunta, agenda a abertura de `placar.html` após 1,8s. |
 | `concluirPerguntaSemPontuar()` | Conclui a pergunta sem pontuação quando ambas as equipes erram ou deixam o tempo estourar. |
@@ -146,35 +148,20 @@ A tela de placar final foi completamente desacoplada em três arquivos dedicados
 ```mermaid
 flowchart TD
     Inicio([Abertura de placar.html]) --> LerDados[Lê Pontos, Tempo de Resposta e Erros de cada equipe]
-    LerDados --> CompPontos{Placar Vermelho != Placar Azul?}
-    
-    CompPontos -- Sim (Vermelho > Azul) --> VitVermelhoPontos[🏆 Time Vermelho Vence por Pontos]
-    CompPontos -- Sim (Azul > Vermelho) --> VitAzulPontos[🏆 Time Azul Vence por Pontos]
-    
-    CompPontos -- Não (Empate no Placar) --> Criterio1{Tempo Vermelho != Tempo Azul?}
-    
-    Criterio1 -- Sim (Vermelho gastou menos tempo) --> VitVermelhoTempo[⚡ Time Vermelho Vence no Desempate por Menor Tempo]
-    Criterio1 -- Sim (Azul gastou menos tempo) --> VitAzulTempo[⚡ Time Azul Vence no Desempate por Menor Tempo]
-    
-    Criterio1 -- Não (Tempos iguais) --> Criterio2{Erros Vermelho != Erros Azul?}
-    
-    Criterio2 -- Sim (Vermelho cometeu menos erros) --> VitVermelhoErros[🎯 Time Vermelho Vence no Desempate por Menos Erros]
-    Criterio2 -- Sim (Azul cometeu menos erros) --> VitAzulErros[🎯 Time Azul Vence no Desempate por Menos Erros]
-    
-    Criterio2 -- Não (Empate rigoroso) --> EmpateGeral[🤝 Grande Empate Absoluto]
+    LerDados --> CompPontos{Pontos diferentes?}
+    CompPontos -- Sim --> Vitoria[🏆 Vence quem tem mais pontos]
+    CompPontos -- Não --> Criterio1{Tempos diferentes?}
+    Criterio1 -- Sim --> VitTempo[⚡ Vence o menor tempo]
+    Criterio1 -- Não --> Criterio2{Erros diferentes?}
+    Criterio2 -- Sim --> VitErros[🎯 Vence quem errou menos]
+    Criterio2 -- Não --> EmpateGeral[🤝 Grande Empate Absoluto]
 
-    VitVermelhoPontos --> TemaVermelho[Fundo Vermelho #c0392b + Confetes Vermelho/Ouro]
-    VitVermelhoTempo --> TemaVermelho
-    VitVermelhoErros --> TemaVermelho
+    Vitoria --> Tema[Fundo e confetes na cor do time vencedor]
+    VitTempo --> Tema
+    VitErros --> Tema
+    EmpateGeral --> TemaEmpate[Gradiente pastel + confetes multicoloridos]
 
-    VitAzulPontos --> TemaAzul[Fundo Azul #2980b9 + Confetes Azul/Ciano/Ouro]
-    VitAzulTempo --> TemaAzul
-    VitAzulErros --> TemaAzul
-
-    EmpateGeral --> TemaEmpate[Fundo Âmbar #d35400 + Confetes Multicoloridos]
-
-    TemaVermelho --> AnimacaoConfetes[Executa loop de Confetes no Canvas a 60 FPS]
-    TemaAzul --> AnimacaoConfetes
+    Tema --> AnimacaoConfetes[Executa loop de Confetes no Canvas a 60 FPS]
     TemaEmpate --> AnimacaoConfetes
     AnimacaoConfetes --> Fim([Exibição Permanente do Placar])
 ```
@@ -249,10 +236,10 @@ A transferência das métricas da partida (placar, tempo de resposta e erros) en
 ```mermaid
 flowchart TD
     subgraph QUIZ["1. Tela do Quiz (index.html / renderer.js)"]
-        Acumuladores["Acumuladores de Estado:<br/>placarVermelho / placarAzul<br/>tempoVermelho / tempoAzul<br/>errosVermelho / errosAzul<br/>tempoJogoTotal"]
+        Acumuladores["Acumuladores de Estado:<br/>placar[1] / placar[2]<br/>tempoAcumulado[1] / [2]<br/>erros[1] / [2]<br/>tempoJogoTotal"]
         FinalizarJogo["Função finalizarJogo()<br/>(Última Pergunta Respondida)"]
         ArmazenarLocal["Mecanismo 1: localStorage<br/>localStorage.setItem('dadosPlacar', JSON.stringify(dados))"]
-        NavegarURL["Mecanismo 2: Query String na URL<br/>window.location.href = 'placar.html?vermelho=...&amp;azul=...&amp;tempo=...'"]
+        NavegarURL["Mecanismo 2: Query String na URL<br/>window.location.href = 'placar.html?p1=...&amp;p2=...&amp;tempo=...'"]
     end
 
     subgraph PLACAR["2. Tela Final (placar.html / placar.js)"]
@@ -274,8 +261,8 @@ flowchart TD
 
 #### Passo a passo detalhado:
 1. **Acúmulo de Métricas em Tempo Real (`renderer.js`)**:
-   - Durante toda a partida, `renderer.js` monitora o tempo que cada time gasta para responder (`Date.now() - inicioTurnoTimestamp`) acumulando em `tempoVermelho` ou `tempoAzul`.
-   - Se o time erra a resposta ou deixa o cronômetro de 30s estourar, incrementa `errosVermelho` ou `errosAzul`.
+   - Durante toda a partida, `renderer.js` monitora o tempo que cada time gasta para responder (`Date.now() - inicioTurnoTimestamp`) acumulando em `tempoAcumulado[1]` ou `[2]`.
+   - Se o time erra a resposta ou deixa o cronômetro de 30s estourar, incrementa `erros[1]` ou `erros[2]`.
 2. **Disparo na Última Pergunta (`renderer.js`)**:
    - Ao concluir a última pergunta (`indicePerguntaAtual >= perguntas.length - 1`), a função `finalizarJogo()` é acionada:
      ```javascript
@@ -284,26 +271,22 @@ flowchart TD
        clearInterval(timerJogoInterval);
 
        const dadosPlacar = {
-         placarVermelho,
-         placarAzul,
-         tempoJogoTotal,
-         tempoVermelho,
-         tempoAzul,
-         errosVermelho,
-         errosAzul
+         placar1: placar[1], placar2: placar[2], tempoJogoTotal,
+         tempo1: tempoAcumulado[1], tempo2: tempoAcumulado[2],
+         erros1: erros[1], erros2: erros[2],
        };
        localStorage.setItem("dadosPlacar", JSON.stringify(dadosPlacar));
 
-       window.location.href = `placar.html?vermelho=${placarVermelho}&azul=${placarAzul}&tempo=${tempoJogoTotal}&tempoV=${tempoVermelho}&tempoA=${tempoAzul}&errosV=${errosVermelho}&errosA=${errosAzul}`;
+       window.location.href = `placar.html?p1=${placar[1]}&p2=${placar[2]}&tempo=${tempoJogoTotal}&tempo1=${tempoAcumulado[1]}&tempo2=${tempoAcumulado[2]}&erros1=${erros[1]}&erros2=${erros[2]}`;
      }
      ```
 3. **Recepção e Processamento (`placar.js`)**:
    - A página `placar.html` carrega e executa `placar.js`.
    - `placar.js` obtém os valores numéricos com `new URLSearchParams(window.location.search)`. Se a página tiver sido aberta diretamente sem query string, lê o objeto salvo em `localStorage.getItem("dadosPlacar")`.
 4. **Resolução de Vitória e Exibição (`placar.js` -> `placar.html`)**:
-   - Compara os pontos. Se houver empate, compara o tempo de resposta (`tempoVermelho < tempoAzul`). Se ainda empatar, compara os erros (`errosVermelho < errosAzul`).
-   - Define a cor de fundo do `body` (`#c0392b` para Vermelho, `#2980b9` para Azul, `#d35400` para Empate).
-   - Injeta os pontos com `font-size: 9rem` nos elementos `#placar-vermelho` e `#placar-azul`.
+   - Compara os pontos. Se houver empate, compara o tempo de resposta. Se ainda empatar, compara os erros.
+   - Define a cor de fundo do `body` (cor do time vencedor, definida em `equipes.js`; gradiente pastel no empate).
+   - Injeta os pontos com `font-size: 9rem` nos elementos `#placar-1` e `#placar-2`.
    - Preenche o selo de critério (`#subtitulo-criterio`) detalhando o motivo da vitória para os alunos e jogadores.
    - Aciona a animação de confetes em Canvas nas cores do time campeão.
 
@@ -341,8 +324,12 @@ QuizGame/AppDesktop/Gabarito/AppElectron/
    ```
 
 3. **Atalhos do Teclado**:
-   - **`F2`**: Conectar ao Arduino (ou selecionar *"Simular Conexão (Modo Teste)"*).
+   - **`F2`**: Painel de conexão: porta serial (ou simulação) e cor de cada botão.
    - **`F3`**: Selecionar e carregar o arquivo `perguntas.json`.
    - **`F5`**: Iniciar o jogo (abre `index.html`).
-   - **`V` / `A`**: Simulam o aperto do botão físico da equipe Vermelha (`V`) ou Azul (`A`).
+   - **`1` / `2`**: Simulam o aperto do botão 1 ou do botão 2.
    - **`Enter` / `Espaço` (na tela do placar)**: Reinicia a partida retornando à tela inicial.
+
+4. **Testes**:
+   - `npm test`: testes de cores e nomes das equipes (`test/equipes.test.js`).
+   - `npm run test:e2e`: abre o app e joga com um Arduino falso (`test/e2e/`), cobrindo conexão, aperto, repassagem, tempo esgotado e placar final. Requer Linux (porta serial virtual) e `python3`; leva cerca de 40 s. Para salvar capturas de tela, defina `QUIZ_FOTOS=/pasta/existente`.

@@ -18,6 +18,11 @@
 
 const api = window.quizAPI;
 const audio = window.gerenciadorAudio;
+const Equipes = window.Equipes;
+
+// Cores escolhidas no painel de conexão: [equipe 1, equipe 2]
+let coresEquipes = Equipes.carregar(localStorage);
+Equipes.aplicarTema(document.documentElement, coresEquipes);
 
 // ============================================================================
 // 1. VARIÁVEIS DE ESTADO DO JOGO
@@ -35,23 +40,43 @@ let botaoPressionado = false;
 let hardwarePronto = false;
 let perguntaConcluida = false;
 
-// Placar das equipes
-let placarVermelho = 0;
-let placarAzul = 0;
+// Dados das equipes, indexados pelo número do botão (1 ou 2)
+const placar = { 1: 0, 2: 0 };
 
 // Estatísticas para critério de desempate:
-let tempoVermelho = 0;
-let tempoAzul = 0;
-let errosVermelho = 0;
-let errosAzul = 0;
+const tempoAcumulado = { 1: 0, 2: 0 };
+const erros = { 1: 0, 2: 0 };
+
+// Tempo total do turno em andamento (não muda se o apresentador alterar o ajuste)
+let totalTurno = 0;
+
+// Fase usada para pintar o fundo: "leitura", "liberado" ou "turno"
+let faseFundo = "leitura";
 
 // Timestamp para cronometrar a duração exata da resposta no turno ativo
 let inicioTurnoTimestamp = null;
 
 // Temporizadores
 let timerPerguntaInterval = null;
+let timerLeituraInterval = null;
 let timerJogoInterval = null;
-let tempoRestante = 30;
+let emFaseLeitura = false;
+
+const TEMPO_LEITURA_PADRAO = 5;
+function obterTempoLeituraConfigurado() {
+  const salvo = parseInt(localStorage.getItem("quizTempoLeitura"), 10);
+  return !isNaN(salvo) && salvo >= 1 ? salvo : TEMPO_LEITURA_PADRAO;
+}
+let tempoMaximoLeitura = obterTempoLeituraConfigurado();
+let tempoLeituraRestante = tempoMaximoLeitura;
+
+const TEMPO_RESPOSTA_PADRAO = 30;
+function obterTempoRespostaConfigurado() {
+  const salvo = parseInt(localStorage.getItem("quizTempoResposta"), 10);
+  return !isNaN(salvo) && salvo >= 5 ? salvo : TEMPO_RESPOSTA_PADRAO;
+}
+let tempoMaximoPergunta = obterTempoRespostaConfigurado();
+let tempoRestante = tempoMaximoPergunta;
 let tempoJogoTotal = 0;
 
 // ============================================================================
@@ -66,9 +91,13 @@ const respostasContainer = document.querySelector(".respostas");
 const tempoContainer = document.querySelector(".tempo");
 const tempoPerguntaText = document.querySelector(".tempo p");
 const gameTimerText = document.getElementById("cronometro-geral");
-const pontosVermelhoText = document.querySelector(".pontos.vermelho");
-const pontosAzulText = document.querySelector(".pontos.azul");
+const pontosTexto = {
+  1: document.querySelector(".pontos.time1"),
+  2: document.querySelector(".pontos.time2"),
+};
 const badgeSerial = document.getElementById("badge-serial");
+const badgeTempoLeitura = document.getElementById("badge-tempo-leitura");
+const badgeTempo = document.getElementById("badge-tempo");
 
 const btnConfirmar = document.querySelector(".botoes button:nth-child(1)");
 const btnProximo = document.querySelector(".botoes button:nth-child(2)");
@@ -92,11 +121,11 @@ style.innerHTML = `
     font-size: 2rem;
   }
   .respostas ol li a:hover {
-    background-color: rgba(52, 152, 219, 0.12);
+    background-color: rgba(87, 101, 116, 0.12);
   }
   .respostas ol li a.selecionado {
-    background-color: rgba(52, 152, 219, 0.24);
-    border-color: #3498db;
+    background-color: rgba(87, 101, 116, 0.24);
+    border-color: #576574;
     font-weight: bold;
   }
   .respostas ol li a.correta {
@@ -117,6 +146,21 @@ style.innerHTML = `
   }
   .pontos:active {
     transform: scale(0.95);
+  }
+  .respostas.oculto-leitura ol {
+    display: none;
+  }
+  .respostas.oculto-leitura::after {
+    content: "⏳ Aguarde a leitura da pergunta... Os botões serão liberados quando o sinal ficar BRANCO!";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    padding: 20px;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #d35400;
   }
 `;
 document.head.appendChild(style);
@@ -141,7 +185,7 @@ function atualizarBadgeSerial(status) {
     badgeSerial.innerText = `🔌 Arduino: ${status.portaNome}`;
     badgeSerial.classList.add("conectado");
   } else {
-    badgeSerial.innerText = `⌨️ ${status.portaNome || "Simulação (V/A)"}`;
+    badgeSerial.innerText = `⌨️ ${status.portaNome || "Simulação (1/2)"}`;
     badgeSerial.classList.remove("conectado");
   }
 }
@@ -159,29 +203,172 @@ function processarMensagemSerial(data) {
     return;
   }
 
-  if (msg === "VERMELHO" || msg === "AZUL") {
-    if (!hardwarePronto || botaoPressionado || perguntaConcluida) return;
-    ativarTurnoEquipe(msg);
+  if (msg === "B1" || msg === "B2") {
+    if (emFaseLeitura || !hardwarePronto || botaoPressionado || perguntaConcluida) return;
+    ativarTurnoEquipe(msg === "B1" ? 1 : 2);
   }
+}
+
+function atualizarBadgeTempoUI() {
+  if (badgeTempoLeitura) {
+    badgeTempoLeitura.innerText = `📖 Leitura: ${tempoMaximoLeitura}s`;
+  }
+  if (badgeTempo) {
+    badgeTempo.innerText = `⏱️ Resposta: ${tempoMaximoPergunta}s`;
+  }
+}
+
+if (badgeTempoLeitura) {
+  badgeTempoLeitura.addEventListener("click", () => {
+    const atual = tempoMaximoLeitura;
+    const entrada = prompt("Defina o tempo de leitura da pergunta antes de liberar os botões (em segundos, de 1 a 60s):", atual);
+    if (entrada !== null) {
+      const novo = parseInt(entrada, 10);
+      if (!isNaN(novo) && novo >= 1 && novo <= 60) {
+        localStorage.setItem("quizTempoLeitura", novo);
+        tempoMaximoLeitura = novo;
+        atualizarBadgeTempoUI();
+        mostrarToastTempo(`📖 Tempo de leitura: ${tempoMaximoLeitura}s`);
+      } else if (entrada.trim() !== "") {
+        alert("Por favor, informe um tempo válido entre 1 e 60 segundos.");
+      }
+    }
+  });
+}
+
+if (badgeTempo) {
+  badgeTempo.addEventListener("click", () => {
+    const atual = tempoMaximoPergunta;
+    const entrada = prompt("Defina o tempo de contagem regressiva para cada pergunta (em segundos, mínimo 5s):", atual);
+    if (entrada !== null) {
+      const novo = parseInt(entrada, 10);
+      if (!isNaN(novo) && novo >= 5 && novo <= 300) {
+        localStorage.setItem("quizTempoResposta", novo);
+        tempoMaximoPergunta = novo;
+        atualizarBadgeTempoUI();
+        if (!emFaseLeitura && (!botaoPressionado || confirmado || perguntaConcluida)) {
+          tempoRestante = tempoMaximoPergunta;
+          tempoPerguntaText.innerText = tempoRestante;
+        }
+        mostrarToastTempo(`⏱️ Tempo de resposta: ${tempoMaximoPergunta}s`);
+      } else if (entrada.trim() !== "") {
+        alert("Por favor, informe um tempo válido entre 5 e 300 segundos.");
+      }
+    }
+  });
 }
 
 if (api) {
   api.onSerialMensagem(processarMensagemSerial);
   api.onStatusAtualizado(atualizarBadgeSerial);
   api.obterStatus().then(atualizarBadgeSerial);
+
+  if (api.onConfigurarTempoLeitura) {
+    api.onConfigurarTempoLeitura((novoTempo) => {
+      const segundos = parseInt(novoTempo, 10);
+      if (!isNaN(segundos) && segundos >= 1) {
+        localStorage.setItem("quizTempoLeitura", segundos);
+        tempoMaximoLeitura = segundos;
+        atualizarBadgeTempoUI();
+        mostrarToastTempo(`📖 Tempo de leitura: ${tempoMaximoLeitura}s`);
+      }
+    });
+  }
+
+  if (api.onConfigurarTempo) {
+    api.onConfigurarTempo((novoTempo) => {
+      const segundos = parseInt(novoTempo, 10);
+      if (!isNaN(segundos) && segundos >= 5) {
+        localStorage.setItem("quizTempoResposta", segundos);
+        tempoMaximoPergunta = segundos;
+        atualizarBadgeTempoUI();
+        if (!emFaseLeitura && (!botaoPressionado || confirmado || perguntaConcluida)) {
+          tempoRestante = tempoMaximoPergunta;
+          tempoPerguntaText.innerText = tempoRestante;
+        }
+        mostrarToastTempo(`⏱️ Tempo de resposta: ${tempoMaximoPergunta}s`);
+      }
+    });
+  }
+}
+
+function mostrarToastTempo(msg) {
+  let toast = document.getElementById("toast-tempo");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toast-tempo";
+    toast.style.position = "fixed";
+    toast.style.top = "20px";
+    toast.style.right = "20px";
+    toast.style.background = "#2c3e50";
+    toast.style.color = "#ffffff";
+    toast.style.padding = "10px 18px";
+    toast.style.borderRadius = "8px";
+    toast.style.fontWeight = "bold";
+    toast.style.fontSize = "1.5rem";
+    toast.style.boxShadow = "0 4px 12px rgba(0,0,0,0.3)";
+    toast.style.zIndex = "9999";
+    toast.style.transition = "opacity 0.3s ease";
+    document.body.appendChild(toast);
+  }
+  toast.innerText = msg;
+  toast.style.opacity = "1";
+  clearTimeout(toast.timeoutId);
+  toast.timeoutId = setTimeout(() => {
+    toast.style.opacity = "0";
+  }, 2000);
 }
 
 /**
  * Emulador de botões físicos via teclado (Didático para desenvolvimento sem hardware):
- * - Tecla 'V': Simula o botão da equipe Vermelha
- * - Tecla 'A': Simula o botão da equipe Azul
+ * - Tecla '1': Simula o botão 1
+ * - Tecla '2': Simula o botão 2
  */
 window.addEventListener("keydown", (e) => {
-  if (e.key === "v" || e.key === "V") {
-    processarMensagemSerial("VERMELHO");
-  } else if (e.key === "a" || e.key === "A") {
-    processarMensagemSerial("AZUL");
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (window.painelConexao && window.painelConexao.estaAberto()) return;
+  if (e.key === "1") {
+    processarMensagemSerial("B1");
+  } else if (e.key === "2") {
+    processarMensagemSerial("B2");
   }
+});
+
+/**
+ * Pinta o fundo conforme a fase: gradiente pastel entre as duas cores enquanto
+ * a pergunta é neutra; cor vibrante da equipe durante o turno dela.
+ */
+function pintarFundo() {
+  document.body.style.background = faseFundo === "turno"
+    ? Equipes.CORES[coresEquipes[timeAtivo - 1]].vivo
+    : Equipes.gradientePastel(coresEquipes);
+}
+
+/** Clarão branco que acompanha a liberação dos botões. */
+function dispararClarao() {
+  const clarao = document.createElement("div");
+  clarao.className = "clarao-branco";
+  clarao.addEventListener("animationend", () => clarao.remove());
+  document.body.appendChild(clarao);
+}
+
+function atualizarNomesEquipes() {
+  [1, 2].forEach((n) => {
+    pontosTexto[n].title = `${Equipes.nomeTime(coresEquipes[n - 1])} | Clique esq: +1 | Clique dir: -1`;
+  });
+}
+
+/** Envia ao Arduino a situação do turno para o anel desenhar a contagem. */
+function enviarTurno() {
+  if (api) api.enviarSerial(`TURNO:${timeAtivo}:${Math.max(0, tempoRestante)}:${totalTurno}`);
+}
+
+window.addEventListener("equipes-alteradas", (e) => {
+  coresEquipes = e.detail;
+  Equipes.aplicarTema(document.documentElement, coresEquipes);
+  atualizarNomesEquipes();
+  pintarFundo();
+  if (botaoPressionado && !perguntaConcluida) enviarTurno();
 });
 
 /**
@@ -189,11 +376,12 @@ window.addEventListener("keydown", (e) => {
  * - Toca o efeito de sirene (MP3) e anima o flash na tela.
  * - Muda o fundo da tela para a cor correspondente.
  * - Desbloqueia as opções de resposta e o botão de confirmar.
- * - Inicia a contagem regressiva de 30 segundos.
+ * - Inicia a contagem regressiva na tela e no anel de LED.
  */
 function ativarTurnoEquipe(equipe) {
   botaoPressionado = true;
   timeAtivo = equipe;
+  totalTurno = tempoRestante;
   inicioTurnoTimestamp = Date.now();
 
   if (audio) {
@@ -202,15 +390,17 @@ function ativarTurnoEquipe(equipe) {
   }
   dispararAnimacao(document.body, "animar-flash");
 
-  if (equipe === "VERMELHO") {
-    document.body.style.backgroundColor = "rgba(255, 0, 0, 0.8)";
-  } else if (equipe === "AZUL") {
-    document.body.style.backgroundColor = "rgba(0, 0, 255, 0.8)";
+  faseFundo = "turno";
+  pintarFundo();
+  if (tempoContainer) {
+    tempoContainer.classList.remove("liberado");
+    tempoContainer.style.borderColor = "#1e272e";
   }
 
   if (respostasContainer) respostasContainer.classList.remove("desativado");
   btnConfirmar.disabled = false;
 
+  enviarTurno();
   iniciarTimerPergunta();
 }
 
@@ -230,19 +420,18 @@ async function init() {
   }
 
   indicePerguntaAtual = 0;
-  placarVermelho = 0;
-  placarAzul = 0;
+  [1, 2].forEach((n) => {
+    placar[n] = 0;
+    tempoAcumulado[n] = 0;
+    erros[n] = 0;
+    pontosTexto[n].innerText = 0;
+  });
   tempoJogoTotal = 0;
-  tempoVermelho = 0;
-  tempoAzul = 0;
-  errosVermelho = 0;
-  errosAzul = 0;
   inicioTurnoTimestamp = null;
 
-  pontosVermelhoText.innerText = placarVermelho;
-  pontosAzulText.innerText = placarAzul;
-
+  atualizarNomesEquipes();
   iniciarTimerJogo();
+  atualizarBadgeTempoUI();
   carregarPergunta();
 }
 
@@ -255,28 +444,39 @@ function carregarPergunta() {
   tentativaNumero = 1;
   timeAtivo = null;
   inicioTurnoTimestamp = null;
+  emFaseLeitura = true;
 
   if (timerPerguntaInterval) clearInterval(timerPerguntaInterval);
+  if (timerLeituraInterval) clearInterval(timerLeituraInterval);
   if (audio) {
     audio.parar("tictac");
     audio.tocar("tensao", 0.42, true);
   }
 
-  document.body.style.backgroundColor = "rgba(0, 255, 0, 0.2)";
+  // Fundo neutro (gradiente pastel das equipes) durante a leitura
+  faseFundo = "leitura";
+  pintarFundo();
 
-  tempoRestante = 30;
-  tempoPerguntaText.innerText = tempoRestante;
+  tempoMaximoLeitura = obterTempoLeituraConfigurado();
+  tempoLeituraRestante = tempoMaximoLeitura;
+  tempoMaximoPergunta = obterTempoRespostaConfigurado();
+  tempoRestante = tempoMaximoPergunta;
+
+  tempoPerguntaText.innerText = tempoLeituraRestante;
   if (tempoContainer) {
-    tempoContainer.classList.remove("urgente");
-    tempoContainer.style.borderColor = "greenyellow";
+    tempoContainer.classList.remove("urgente", "liberado");
+    tempoContainer.style.borderColor = "#576574";
   }
 
-  if (respostasContainer) respostasContainer.classList.add("desativado");
+  if (respostasContainer) {
+    respostasContainer.classList.add("desativado");
+    respostasContainer.classList.add("oculto-leitura");
+  }
   btnConfirmar.disabled = true;
   btnProximo.disabled = true;
 
-  // Solicita ao Arduino que destrave os botões para uma nova disputa
-  if (api) api.enviarSerial("LIBERAR");
+  // Coloca o Arduino em estado AGUARDANDO (anel multicolorido e botões travados)
+  if (api) api.enviarSerial("AGUARDAR");
 
   const p = perguntas[indicePerguntaAtual];
   perguntaText.innerText = p.pergunta;
@@ -300,6 +500,47 @@ function carregarPergunta() {
     li.appendChild(a);
     respostasOl.appendChild(li);
   });
+
+  iniciarTimerLeitura();
+}
+
+function iniciarTimerLeitura() {
+  if (timerLeituraInterval) clearInterval(timerLeituraInterval);
+
+  timerLeituraInterval = setInterval(() => {
+    tempoLeituraRestante--;
+    tempoPerguntaText.innerText = tempoLeituraRestante;
+
+    if (tempoLeituraRestante <= 0) {
+      clearInterval(timerLeituraInterval);
+      timerLeituraInterval = null;
+      liberarDisputaBotoes();
+    }
+  }, 1000);
+}
+
+function liberarDisputaBotoes() {
+  emFaseLeitura = false;
+  faseFundo = "liberado";
+  pintarFundo();
+  dispararClarao();
+
+  if (respostasContainer) {
+    respostasContainer.classList.remove("oculto-leitura");
+  }
+
+  tempoMaximoPergunta = obterTempoRespostaConfigurado();
+  tempoRestante = tempoMaximoPergunta;
+  tempoPerguntaText.innerText = tempoRestante;
+
+  if (tempoContainer) {
+    tempoContainer.classList.remove("urgente");
+    tempoContainer.classList.add("liberado");
+    tempoContainer.style.borderColor = "";
+  }
+
+  // Solicita ao Arduino que acenda o anel em BRANCO e destrave os botões
+  if (api) api.enviarSerial("LIBERAR");
 }
 
 // ============================================================================
@@ -312,6 +553,7 @@ function iniciarTimerPergunta() {
   timerPerguntaInterval = setInterval(() => {
     tempoRestante--;
     tempoPerguntaText.innerText = tempoRestante;
+    enviarTurno();
 
     // Alerta visual e sonoro ("Tic-Tac") nos últimos 10 segundos
     if (tempoRestante <= 10 && tempoRestante > 0) {
@@ -335,13 +577,8 @@ function tratarEstouroTempo() {
   if (audio) audio.tocar("timeout", 0.9);
   dispararAnimacao(perguntaBox, "animar-shake");
 
-  if (timeAtivo === "VERMELHO") {
-    errosVermelho++;
-    tempoVermelho += 30;
-  } else if (timeAtivo === "AZUL") {
-    errosAzul++;
-    tempoAzul += 30;
-  }
+  erros[timeAtivo]++;
+  tempoAcumulado[timeAtivo] += totalTurno;
   inicioTurnoTimestamp = null;
 
   if (tentativaNumero === 1) {
@@ -354,13 +591,12 @@ function tratarEstouroTempo() {
 function repassarVez() {
   if (inicioTurnoTimestamp) {
     const segundos = Math.max(1, Math.round((Date.now() - inicioTurnoTimestamp) / 1000));
-    if (timeAtivo === "VERMELHO") tempoVermelho += segundos;
-    else if (timeAtivo === "AZUL") tempoAzul += segundos;
+    tempoAcumulado[timeAtivo] += segundos;
   }
 
   tentativaNumero = 2;
   respostaSelecionada = null;
-  timeAtivo = timeAtivo === "VERMELHO" ? "AZUL" : "VERMELHO";
+  timeAtivo = timeAtivo === 1 ? 2 : 1;
   inicioTurnoTimestamp = Date.now();
 
   if (audio) audio.tocar("repassar", 0.85);
@@ -370,38 +606,42 @@ function repassarVez() {
     el.classList.remove("selecionado");
   });
 
-  if (timeAtivo === "VERMELHO") {
-    document.body.style.backgroundColor = "rgba(255, 0, 0, 0.8)";
-    if (api) api.enviarSerial("SET_VERMELHO");
-  } else {
-    document.body.style.backgroundColor = "rgba(0, 0, 255, 0.8)";
-    if (api) api.enviarSerial("SET_AZUL");
-  }
+  faseFundo = "turno";
+  pintarFundo();
 
-  tempoRestante = 30;
+  tempoMaximoPergunta = obterTempoRespostaConfigurado();
+  tempoRestante = tempoMaximoPergunta;
+  totalTurno = tempoRestante;
   tempoPerguntaText.innerText = tempoRestante;
   if (tempoContainer) {
     tempoContainer.classList.remove("urgente");
-    tempoContainer.style.borderColor = "greenyellow";
+    tempoContainer.style.borderColor = "#1e272e";
   }
+  enviarTurno();
   iniciarTimerPergunta();
 }
 
 function concluirPerguntaSemPontuar() {
   perguntaConcluida = true;
   confirmado = true;
+  emFaseLeitura = false;
   if (timerPerguntaInterval) clearInterval(timerPerguntaInterval);
+  if (timerLeituraInterval) clearInterval(timerLeituraInterval);
   if (tempoContainer) tempoContainer.classList.remove("urgente");
   if (audio) {
     audio.parar("tictac");
     audio.parar("tensao");
   }
 
-  if (api) api.enviarSerial("APAGAR");
+  // Retorna o Arduino para o estado Aguardando (anel multicolorido + botões travados)
+  if (api) api.enviarSerial("AGUARDAR");
 
   revelarRespostaCorreta();
 
-  if (respostasContainer) respostasContainer.classList.add("desativado");
+  if (respostasContainer) {
+    respostasContainer.classList.remove("oculto-leitura");
+    respostasContainer.classList.add("desativado");
+  }
   btnConfirmar.disabled = true;
   btnProximo.disabled = false;
 
@@ -456,8 +696,7 @@ btnConfirmar.addEventListener("click", () => {
 
   if (inicioTurnoTimestamp) {
     const segundos = Math.max(1, Math.round((Date.now() - inicioTurnoTimestamp) / 1000));
-    if (timeAtivo === "VERMELHO") tempoVermelho += segundos;
-    else if (timeAtivo === "AZUL") tempoAzul += segundos;
+    tempoAcumulado[timeAtivo] += segundos;
     inicioTurnoTimestamp = null;
   }
 
@@ -468,26 +707,16 @@ btnConfirmar.addEventListener("click", () => {
     if (audio) audio.tocar("acerto", 0.9);
     revelarRespostaCorreta();
 
-    if (timeAtivo === "VERMELHO") {
-      placarVermelho++;
-      pontosVermelhoText.innerText = placarVermelho;
-      dispararAnimacao(pontosVermelhoText, "animar-ponto");
-    } else if (timeAtivo === "AZUL") {
-      placarAzul++;
-      pontosAzulText.innerText = placarAzul;
-      dispararAnimacao(pontosAzulText, "animar-ponto");
-    }
+    placar[timeAtivo]++;
+    pontosTexto[timeAtivo].innerText = placar[timeAtivo];
+    dispararAnimacao(pontosTexto[timeAtivo], "animar-ponto");
 
     concluirPergunta();
   } else {
     // ---- RESPOSTA INCORRETA ----
     if (audio) audio.tocar("erro", 0.9);
 
-    if (timeAtivo === "VERMELHO") {
-      errosVermelho++;
-    } else if (timeAtivo === "AZUL") {
-      errosAzul++;
-    }
+    erros[timeAtivo]++;
 
     const links = document.querySelectorAll(".respostas ol li a");
     if (links[respostaSelecionada]) {
@@ -508,16 +737,22 @@ btnConfirmar.addEventListener("click", () => {
 function concluirPergunta() {
   perguntaConcluida = true;
   confirmado = true;
+  emFaseLeitura = false;
   if (timerPerguntaInterval) clearInterval(timerPerguntaInterval);
+  if (timerLeituraInterval) clearInterval(timerLeituraInterval);
   if (tempoContainer) tempoContainer.classList.remove("urgente");
   if (audio) {
     audio.parar("tictac");
     audio.parar("tensao");
   }
 
-  if (api) api.enviarSerial("APAGAR");
+  // Retorna o Arduino para o estado Aguardando (anel multicolorido + botões travados)
+  if (api) api.enviarSerial("AGUARDAR");
 
-  if (respostasContainer) respostasContainer.classList.add("desativado");
+  if (respostasContainer) {
+    respostasContainer.classList.remove("oculto-leitura");
+    respostasContainer.classList.add("desativado");
+  }
   btnConfirmar.disabled = true;
   btnProximo.disabled = false;
 
@@ -554,51 +789,42 @@ btnProximo.addEventListener("click", () => {
 
 function finalizarJogo() {
   if (timerPerguntaInterval) clearInterval(timerPerguntaInterval);
+  if (timerLeituraInterval) clearInterval(timerLeituraInterval);
   if (timerJogoInterval) clearInterval(timerJogoInterval);
   if (audio) audio.pararTodos();
+  if (api) api.enviarSerial("AGUARDAR");
 
   const dadosPlacar = {
-    placarVermelho,
-    placarAzul,
+    placar1: placar[1],
+    placar2: placar[2],
     tempoJogoTotal,
-    tempoVermelho,
-    tempoAzul,
-    errosVermelho,
-    errosAzul,
+    tempo1: tempoAcumulado[1],
+    tempo2: tempoAcumulado[2],
+    erros1: erros[1],
+    erros2: erros[2],
   };
   localStorage.setItem("dadosPlacar", JSON.stringify(dadosPlacar));
 
-  window.location.href = `placar.html?vermelho=${placarVermelho}&azul=${placarAzul}&tempo=${tempoJogoTotal}&tempoV=${tempoVermelho}&tempoA=${tempoAzul}&errosV=${errosVermelho}&errosA=${errosAzul}`;
+  window.location.href = `placar.html?p1=${placar[1]}&p2=${placar[2]}&tempo=${tempoJogoTotal}&tempo1=${tempoAcumulado[1]}&tempo2=${tempoAcumulado[2]}&erros1=${erros[1]}&erros2=${erros[2]}`;
 }
 
 // ============================================================================
 // 9. AJUSTE MANUAL DO PLACAR (CONTROLE DO MEDIADOR)
 // ============================================================================
 
-pontosVermelhoText.addEventListener("click", () => {
-  placarVermelho++;
-  pontosVermelhoText.innerText = placarVermelho;
-  dispararAnimacao(pontosVermelhoText, "animar-ponto");
-});
-pontosVermelhoText.addEventListener("contextmenu", (e) => {
-  e.preventDefault();
-  if (placarVermelho > 0) {
-    placarVermelho--;
-    pontosVermelhoText.innerText = placarVermelho;
-  }
-});
-
-pontosAzulText.addEventListener("click", () => {
-  placarAzul++;
-  pontosAzulText.innerText = placarAzul;
-  dispararAnimacao(pontosAzulText, "animar-ponto");
-});
-pontosAzulText.addEventListener("contextmenu", (e) => {
-  e.preventDefault();
-  if (placarAzul > 0) {
-    placarAzul--;
-    pontosAzulText.innerText = placarAzul;
-  }
+[1, 2].forEach((n) => {
+  pontosTexto[n].addEventListener("click", () => {
+    placar[n]++;
+    pontosTexto[n].innerText = placar[n];
+    dispararAnimacao(pontosTexto[n], "animar-ponto");
+  });
+  pontosTexto[n].addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (placar[n] > 0) {
+      placar[n]--;
+      pontosTexto[n].innerText = placar[n];
+    }
+  });
 });
 
 // Dispara o fluxo inicial do jogo

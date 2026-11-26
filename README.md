@@ -2,16 +2,16 @@
 
 Projeto integrado desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301)** no IFPI.
 
-O sistema consiste em uma plataforma de Quiz interativo para dois competidores ou equipes (Azul e Vermelho), unindo um circuito físico de acionamento rápido microcontrolado por **Arduino** a um aplicativo desktop moderno desenvolvido em **Electron.js** e **Node.js**.
+O sistema consiste em uma plataforma de Quiz interativo para dois competidores ou equipes (com botões em vermelho, azul, amarelo ou verde, em qualquer par), unindo um circuito físico de acionamento rápido microcontrolado por **Arduino** a um aplicativo desktop moderno desenvolvido em **Electron.js** e **Node.js**.
 
 ---
 
 ## 💡 Visão Geral do Sistema
 
-1. **Aguardando Disputa:** O LED RGB no circuito pulsa em modo arco-íris e o aplicativo aguarda o início da rodada.
+1. **Aguardando Disputa:** O anel de LED (WS2812, 8 LEDs) exibe uma animação multicolorida e o aplicativo aguarda o início da rodada. Na liberação, o anel fica branco.
 2. **Pergunta em Tela:** O apresentador exibe a pergunta através da tela do jogo e libera o momento de resposta.
-3. **Bloqueio por Interrupção de Hardware:** Os competidores disputam quem bate no botão primeiro. O Arduino utiliza **Interrupções Externas de Hardware (`INT0` e `INT1`)** para capturar com máxima precisão o primeiro acionamento, bloqueando instantaneamente o competidor adversário e acionando uma sirene de alerta.
-4. **Interface e Cronometragem:** O aplicativo desktop recebe a indicação serial do time mais rápido (`AZUL` ou `VERMELHO`), altera a identidade visual da tela para a cor correspondente e inicia um cronômetro regressivo.
+3. **Bloqueio por Interrupção de Hardware:** Os competidores disputam quem bate no botão primeiro. O Arduino utiliza **Interrupções Externas de Hardware (`INT0` e `PCINT8`)** para capturar com máxima precisão o primeiro acionamento, bloqueando instantaneamente o competidor adversário e acionando uma sirene de alerta.
+4. **Interface e Cronometragem:** O aplicativo desktop recebe a indicação do botão mais rápido (`B1` ou `B2`), muda a tela para a cor desse time e inicia um cronômetro regressivo, acompanhado no anel de LED.
 5. **Julgamento e Pontuação:** O apresentador julga a resposta como "Certo" (pontuando para o time) ou "Errado" (passando a oportunidade para o adversário responder). Ao avançar para a próxima questão, o app envia um sinal serial liberando o circuito físico.
 
 ---
@@ -34,6 +34,8 @@ QuizGame/
 └── AppDesktop/             # Aplicativo Desktop (Electron.js + Node.js)
     ├── package.json        # Manifesto do projeto e dependências npm
     ├── index.js            # Lógica do processo principal e leitura da SerialPort
+    ├── conexao.js          # Painel de porta serial e cores dos botões
+    ├── equipes.js          # Cores e nomes das equipes (testes: npm test)
     ├── inicio.html         # Tela inicial
     ├── style.css           # Estilos e temas de cores dos times
     ├── perguntas.json      # Arquivo JSON com o banco de perguntas da partida
@@ -55,14 +57,15 @@ sequenceDiagram
     participant Arduino
     participant App as App Desktop (Electron)
 
-    Jogador->>Arduino: Bate no Botão (Azul ou Vermelho)
+    Jogador->>Arduino: Bate no Botão 1 ou 2
     Note over Arduino: ISR detecta 1º clique e trava novas interrupções
-    Arduino->>App: Envia "VERMELHO\r\n" ou "AZUL\r\n" via Serial
+    Arduino->>App: Envia "B1" ou "B2" via Serial
+    App->>Arduino: "TURNO:equipe:restante:total" a cada segundo
     Note over App: Altera fundo para cor do time e inicia cronômetro
 
     Note over App: Apresentador julga resposta e avança rodada
-    App->>Arduino: Envia "L\n" (Liberar) via Serial
-    Note over Arduino: Reseta travas, desliga LEDs e reinicia arco-íris
+    App->>Arduino: "AGUARDAR" e depois "LIBERAR"
+    Note over Arduino: Destrava os botões e acende o anel em branco
     Arduino->>App: Retorna "PRONTO\r\n"
 ```
 

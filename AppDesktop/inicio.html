@@ -6,15 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quiz Game - Início</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="conexao.css" />
 </head>
 
 <body class="tela-inicio-body">
   <div class="inicio-container">
     <div class="inicio-header">
       <div class="logo-duelo">
-        <span class="time-pill vermelho-pill">TIME VERMELHO</span>
+        <span class="time-pill time1">TIME 1</span>
         <span class="versus-badge">⚡ QUIZ GAME ⚡</span>
-        <span class="time-pill azul-pill">TIME AZUL</span>
+        <span class="time-pill time2">TIME 2</span>
       </div>
       <h1>Desafio de Perguntas e Respostas</h1>
       <p class="inicio-subtitulo">Disputa em tempo real com botões físicos (Arduino) ou simulação via teclado</p>
@@ -25,7 +26,7 @@
         <span class="status-icone">🔌</span>
         <div>
           <small>Hardware / Botões</small>
-          <strong id="texto-status-serial">Modo Simulação (Teclas V / A)</strong>
+          <strong id="texto-status-serial">Modo Simulação (Teclas 1 / 2)</strong>
         </div>
       </div>
 
@@ -42,6 +43,22 @@
         <div>
           <small>Efeitos Sonoros (MP3)</small>
           <strong id="badge-som">🔊 Som: ON</strong>
+        </div>
+      </div>
+
+      <div class="status-item clicavel" id="card-status-tempo-leitura" title="Clique para alterar o tempo de leitura da pergunta (anel multicolorido)">
+        <span class="status-icone">📖</span>
+        <div>
+          <small>Tempo de Leitura</small>
+          <strong id="texto-status-tempo-leitura">5s (Configurar)</strong>
+        </div>
+      </div>
+
+      <div class="status-item clicavel" id="card-status-tempo" title="Clique para alterar o tempo de resposta da rodada">
+        <span class="status-icone">⏱️</span>
+        <div>
+          <small>Tempo de Resposta</small>
+          <strong id="texto-status-tempo">30s (Configurar)</strong>
         </div>
       </div>
     </div>
@@ -61,21 +78,103 @@
     <div class="regras-box">
       <h2>📌 Como Funciona o Jogo</h2>
       <ul>
-        <li><strong>1. Disputa de Botão:</strong> Quando a pergunta aparece, o primeiro jogador a acionar seu botão (ou teclas <kbd>V</kbd> / <kbd>A</kbd>) bloqueia a tela na cor da sua equipe.</li>
-        <li><strong>2. Tempo de Resposta:</strong> A equipe tem <strong>30 segundos</strong> para escolher e confirmar uma alternativa (com alerta sonoro nos 10s finais).</li>
-        <li><strong>3. Repassagem:</strong> Se errar ou o tempo esgotar, a vez passa automaticamente para a equipe adversária por mais 30 segundos!</li>
+        <li><strong>1. Leitura e Liberação:</strong> A pergunta surge com as alternativas ocultas por <strong id="regras-leitura-destaque">5 segundos</strong> (anel de LED multicolorido e botões travados). Ao zerar, as alternativas aparecem, o anel dá um sinal <strong>branco</strong> e os botões são liberados!</li>
+        <li><strong>2. Tempo de Resposta:</strong> Quem bater primeiro (simulação: <kbd>1</kbd> / <kbd>2</kbd>) tem <strong id="regras-tempo-destaque">30 segundos</strong> para escolher e confirmar uma alternativa.</li>
+        <li><strong>3. Repassagem:</strong> Se errar ou o tempo esgotar, a vez passa automaticamente para a equipe adversária pelo mesmo tempo configurado!</li>
         <li><strong>4. Desempate:</strong> Pontuação maior vence; em caso de empate, vence quem respondeu em <strong>menor tempo acumulado</strong> e com <strong>menos erros</strong>.</li>
       </ul>
     </div>
   </div>
 
   <script src="audio.js"></script>
+  <script src="equipes.js"></script>
+  <script src="conexao.js"></script>
   <script>
+    // Etiquetas dos times com o nome e a cor escolhidos no painel de conexão
+    function atualizarEquipesUI(cores) {
+      window.Equipes.aplicarTema(document.documentElement, cores);
+      cores.forEach((id, indice) => {
+        document.querySelector(`.time-pill.time${indice + 1}`).innerText =
+          window.Equipes.nomeTime(id).toUpperCase();
+      });
+    }
+    atualizarEquipesUI(window.Equipes.carregar(localStorage));
+    window.addEventListener("equipes-alteradas", (e) => atualizarEquipesUI(e.detail));
+
     const textoSerial = document.getElementById("texto-status-serial");
     const textoPerguntas = document.getElementById("texto-status-perguntas");
+    const textoTempoLeitura = document.getElementById("texto-status-tempo-leitura");
+    const cardTempoLeitura = document.getElementById("card-status-tempo-leitura");
+    const regrasLeituraDestaque = document.getElementById("regras-leitura-destaque");
+    const textoTempo = document.getElementById("texto-status-tempo");
+    const cardTempo = document.getElementById("card-status-tempo");
+    const regrasTempoDestaque = document.getElementById("regras-tempo-destaque");
     const btnConectar = document.getElementById("btn-conectar");
     const btnPerguntas = document.getElementById("btn-perguntas");
     const btnIniciar = document.getElementById("btn-iniciar");
+
+    function obterTempoLeituraConfigurado() {
+      const salvo = parseInt(localStorage.getItem("quizTempoLeitura"), 10);
+      return !isNaN(salvo) && salvo >= 1 ? salvo : 5;
+    }
+
+    function obterTempoConfigurado() {
+      const salvo = parseInt(localStorage.getItem("quizTempoResposta"), 10);
+      return !isNaN(salvo) && salvo >= 5 ? salvo : 30;
+    }
+
+    function atualizarTempoLeituraUI(segundos) {
+      if (textoTempoLeitura) {
+        textoTempoLeitura.innerText = `${segundos}s (Clique p/ alterar)`;
+      }
+      if (regrasLeituraDestaque) {
+        regrasLeituraDestaque.innerText = `${segundos} segundos`;
+      }
+    }
+
+    function atualizarTempoUI(segundos) {
+      if (textoTempo) {
+        textoTempo.innerText = `${segundos}s (Clique p/ alterar)`;
+      }
+      if (regrasTempoDestaque) {
+        regrasTempoDestaque.innerText = `${segundos} segundos`;
+      }
+    }
+
+    atualizarTempoLeituraUI(obterTempoLeituraConfigurado());
+    atualizarTempoUI(obterTempoConfigurado());
+
+    if (cardTempoLeitura) {
+      cardTempoLeitura.addEventListener("click", () => {
+        const atual = obterTempoLeituraConfigurado();
+        const entrada = prompt("Defina o tempo de leitura da pergunta antes de liberar os botões (em segundos, de 1 a 60s):", atual);
+        if (entrada !== null) {
+          const novo = parseInt(entrada, 10);
+          if (!isNaN(novo) && novo >= 1 && novo <= 60) {
+            localStorage.setItem("quizTempoLeitura", novo);
+            atualizarTempoLeituraUI(novo);
+          } else if (entrada.trim() !== "") {
+            alert("Por favor, informe um tempo válido entre 1 e 60 segundos.");
+          }
+        }
+      });
+    }
+
+    if (cardTempo) {
+      cardTempo.addEventListener("click", () => {
+        const atual = obterTempoConfigurado();
+        const entrada = prompt("Defina o tempo de contagem regressiva para cada pergunta (em segundos, mínimo 5s):", atual);
+        if (entrada !== null) {
+          const novo = parseInt(entrada, 10);
+          if (!isNaN(novo) && novo >= 5 && novo <= 300) {
+            localStorage.setItem("quizTempoResposta", novo);
+            atualizarTempoUI(novo);
+          } else if (entrada.trim() !== "") {
+            alert("Por favor, informe um tempo válido entre 5 e 300 segundos.");
+          }
+        }
+      });
+    }
 
     function renderizarStatus(status) {
       if (!status) return;
@@ -83,7 +182,7 @@
         textoSerial.innerText = `Conectado (${status.portaNome})`;
         textoSerial.style.color = "#27ae60";
       } else {
-        textoSerial.innerText = status.portaNome || "Simulada (Teclas V / A)";
+        textoSerial.innerText = status.portaNome || "Simulada (Teclas 1 / 2)";
         textoSerial.style.color = "#2980b9";
       }
 
@@ -100,10 +199,27 @@
       window.quizAPI.obterStatus().then(renderizarStatus);
       window.quizAPI.onStatusAtualizado(renderizarStatus);
 
-      btnConectar.addEventListener("click", async () => {
-        const st = await window.quizAPI.executarAcaoMenu("conectar-botoes");
-        renderizarStatus(st);
-      });
+      if (window.quizAPI.onConfigurarTempoLeitura) {
+        window.quizAPI.onConfigurarTempoLeitura((segundos) => {
+          const s = parseInt(segundos, 10);
+          if (!isNaN(s) && s >= 1) {
+            localStorage.setItem("quizTempoLeitura", s);
+            atualizarTempoLeituraUI(s);
+          }
+        });
+      }
+
+      if (window.quizAPI.onConfigurarTempo) {
+        window.quizAPI.onConfigurarTempo((segundos) => {
+          const s = parseInt(segundos, 10);
+          if (!isNaN(s) && s >= 5) {
+            localStorage.setItem("quizTempoResposta", s);
+            atualizarTempoUI(s);
+          }
+        });
+      }
+
+      btnConectar.addEventListener("click", () => window.painelConexao.abrir());
 
       btnPerguntas.addEventListener("click", async () => {
         const st = await window.quizAPI.executarAcaoMenu("abrir-perguntas");
