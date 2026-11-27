@@ -1,6 +1,6 @@
 # Quiz Game: jogo de perguntas e respostas com botões físicos (Arduino + Electron)
 
-Projeto desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301)** do Instituto Federal do Piauí (IFPI).
+Projeto desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301_2026)** do Instituto Federal do Piauí (IFPI).
 
 ---
 
@@ -13,6 +13,52 @@ O Quiz Game é um jogo educativo de perguntas e respostas, no estilo "passa ou r
 ## 🎯 Objetivo
 
 Oferecer uma ferramenta para dinâmicas de sala de aula que decida com rapidez qual equipe respondeu primeiro e que integre, em um único projeto, conteúdos de eletrônica, programação de sistemas embarcados e desenvolvimento de aplicativos.
+
+---
+
+## ⬇️ Baixar o jogo
+
+> **Versão 0.8 (protótipo).** Para a versão 1.0, ainda está previsto um editor de perguntas e respostas, para criar bancos sem precisar escrever em JSON. O circuito usa uma placa Arduino UNO R3 comercial, e ainda será desenvolvida uma placa mais barata.
+
+| Sistema | Download | Tamanho |
+| :--- | :--- | :---: |
+| Windows (64 bits) | [QuizGame-0.8.0-windows-x64.exe](https://github.com/profRonaldoIFPI/QuizGame/releases/download/v0.8/QuizGame-0.8.0-windows-x64.exe) | cerca de 80 MB |
+| Linux (64 bits) | [QuizGame-0.8.0-linux-x86_64.AppImage](https://github.com/profRonaldoIFPI/QuizGame/releases/download/v0.8/QuizGame-0.8.0-linux-x86_64.AppImage) | cerca de 100 MB |
+
+Não é preciso instalar o aplicativo nem o Node.js.
+
+### Windows
+
+1. Baixe o arquivo `.exe`.
+2. Abra-o com dois cliques.
+3. O arquivo não tem assinatura digital. Se o Windows SmartScreen exibir um aviso, clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+### Linux
+
+Abra um terminal na pasta do download, dê permissão de execução ao arquivo e execute-o:
+
+```bash
+chmod +x QuizGame-0.8.0-linux-x86_64.AppImage
+./QuizGame-0.8.0-linux-x86_64.AppImage
+```
+
+Não é necessário instalar a `libfuse2`.
+
+Para usar os botões físicos, o usuário precisa de acesso à porta USB. Adicione-o ao grupo `dialout` com o comando abaixo, depois encerre a sessão e entre novamente:
+
+```bash
+sudo usermod -aG dialout $USER
+```
+
+### Primeiros passos
+
+1. Tecle `F2` para conectar os botões ou escolher a simulação. Na simulação, as teclas `1` e `2` fazem o papel dos botões, e o circuito não é necessário.
+2. Tecle `F3` para abrir um arquivo de perguntas.
+3. Tecle `F5` para iniciar o jogo.
+
+Para jogar com o circuito, o firmware precisa estar [gravado no Arduino](#1-gravar-o-arduino).
+
+O executável traz apenas o conjunto de perguntas padrão (`perguntas.json`). Os outros arquivos `.json` de perguntas estão na pasta [AppDesktop](AppDesktop/): baixe o que quiser usar e abra-o com `F3`. Os arquivos `package.json` e `package-lock.json` não são bancos de perguntas.
 
 ---
 
