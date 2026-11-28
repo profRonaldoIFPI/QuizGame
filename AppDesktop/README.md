@@ -354,6 +354,8 @@ Os arquivos são criados em `dist/` (pasta fora do Git):
 | Sistema | Arquivo | Como usar |
 | :--- | :--- | :--- |
 | Linux (64 bits) | `QuizGame-<versão>-linux-x86_64.AppImage` | Dê permissão de execução (`chmod +x`) e abra. Não precisa instalar nem da `libfuse2`. Para usar a placa, o usuário deve estar no grupo `dialout`. |
-| Windows (64 bits) | `QuizGame-<versão>-windows-x64.exe` | Versão portátil: basta abrir. Como não tem assinatura digital, o SmartScreen pode avisar; use **Mais informações → Executar assim mesmo**. |
+| Windows (64 bits) | `QuizGame-<versão>-windows-x64.zip` | Extraia a pasta inteira e abra `Quiz Game.exe`. Não precisa instalar. Como não tem assinatura digital, o SmartScreen pode avisar; use **Mais informações → Executar assim mesmo**. |
 
-O executável leva apenas o `perguntas.json` como conjunto padrão. Os demais arquivos de perguntas devem ser copiados junto e abertos com **F3**.
+> **Não altere o formato do Windows sem testar com o Controle de Aplicativo Inteligente ativado.** Esse recurso do Windows 11 bloqueia programas sem assinatura e sem reputação, e não oferece a opção de executar assim mesmo. Com o alvo `portable`, o jogo era bloqueado. Com `zip`, `asar: false` e `signAndEditExecutable: false`, o `Quiz Game.exe` é uma cópia idêntica do `electron.exe` oficial, que o Windows aceita. Qualquer alteração no executável (ícone, metadados, assinatura própria ou o `app.asar`) muda esse arquivo. Para conferir, compare com `Get-FileHash` os arquivos `node_modules/electron/dist/electron.exe` e `dist/win-unpacked/Quiz Game.exe`.
+
+O pacote leva apenas o `perguntas.json` como conjunto padrão. Os demais arquivos de perguntas devem ser copiados junto e abertos com **F3**.

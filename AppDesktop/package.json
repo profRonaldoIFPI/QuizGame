@@ -41,7 +41,8 @@
       "artifactName": "QuizGame-${version}-linux-${arch}.${ext}"
     },
     "win": {
-      "target": "portable",
+      "target": "zip",
+      "asar": false,
       "signAndEditExecutable": false,
       "artifactName": "QuizGame-${version}-windows-${arch}.${ext}"
     },

@@ -22,16 +22,19 @@ Oferecer uma ferramenta para dinâmicas de sala de aula que decida com rapidez q
 
 | Sistema | Download | Tamanho |
 | :--- | :--- | :---: |
-| Windows (64 bits) | [QuizGame-0.8.0-windows-x64.exe](https://github.com/profRonaldoIFPI/QuizGame/releases/download/v0.8/QuizGame-0.8.0-windows-x64.exe) | cerca de 80 MB |
+| Windows (64 bits) | [QuizGame-0.8.0-windows-x64.zip](https://github.com/profRonaldoIFPI/QuizGame/releases/download/v0.8/QuizGame-0.8.0-windows-x64.zip) | cerca de 112 MB |
 | Linux (64 bits) | [QuizGame-0.8.0-linux-x86_64.AppImage](https://github.com/profRonaldoIFPI/QuizGame/releases/download/v0.8/QuizGame-0.8.0-linux-x86_64.AppImage) | cerca de 100 MB |
 
 Não é preciso instalar o aplicativo nem o Node.js.
 
 ### Windows
 
-1. Baixe o arquivo `.exe`.
-2. Abra-o com dois cliques.
-3. O arquivo não tem assinatura digital. Se o Windows SmartScreen exibir um aviso, clique em **Mais informações** e depois em **Executar assim mesmo**.
+1. Baixe o arquivo `.zip`.
+2. Clique nele com o botão direito, escolha **Extrair Tudo** e confirme. Não abra o jogo de dentro do `.zip`.
+3. Na pasta extraída, abra `Quiz Game.exe` com dois cliques. Mantenha o arquivo nessa pasta, junto dos demais.
+4. O arquivo não tem assinatura digital. Se o Windows SmartScreen exibir um aviso, clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+Em computadores com o **Controle de Aplicativo Inteligente** do Windows 11 ativado, use o pacote `.zip` deste projeto sem renomear nem modificar o conteúdo dos arquivos. O antigo executável portátil (`.exe`) era bloqueado por esse recurso. Não é preciso desativar a proteção.
 
 ### Linux
 
@@ -58,7 +61,7 @@ sudo usermod -aG dialout $USER
 
 Para jogar com o circuito, o firmware precisa estar [gravado no Arduino](#1-gravar-o-arduino).
 
-O executável traz apenas o conjunto de perguntas padrão (`perguntas.json`). Os outros arquivos `.json` de perguntas estão na pasta [AppDesktop](AppDesktop/): baixe o que quiser usar e abra-o com `F3`. Os arquivos `package.json` e `package-lock.json` não são bancos de perguntas.
+Os pacotes trazem apenas o conjunto de perguntas padrão (`perguntas.json`). Os outros arquivos `.json` de perguntas estão na pasta [AppDesktop](AppDesktop/): baixe o que quiser usar e abra-o com `F3`. Os arquivos `package.json` e `package-lock.json` não são bancos de perguntas.
 
 ---
 
@@ -203,10 +206,10 @@ O Arduino não precisa conhecer o nome das cores: o aplicativo envia os valores 
 | Testes de ponta a ponta | Controlam o aplicativo pelo protocolo de depuração do Chrome |
 | Python, com o módulo `pty` | Simula um Arduino por uma porta serial virtual, no Linux (Python Software Foundation, [2026?]) |
 | Compilador `g++` | Testa no computador a lógica do anel de LED, sem a placa |
-| electron-builder 26.18.0 | Gera os executáveis (electron-builder, [2026?]) |
+| electron-builder 26.18.0 | Gera os pacotes de distribuição (electron-builder, [2026?]) |
 | Git e GitHub | Controle de versões (Chacon; Straub, 2014) e hospedagem do código |
 
-O npm (npm, [2026?]) instala as dependências. São gerados um arquivo **AppImage** para Linux e um **executável portátil** para Windows, ambos de 64 bits. Nenhum deles precisa ser instalado.
+O npm (npm, [2026?]) instala as dependências. São gerados um arquivo **AppImage** para Linux e um arquivo **ZIP** com o aplicativo para Windows, ambos de 64 bits. Nenhum deles precisa ser instalado.
 
 ---
 
@@ -216,6 +219,10 @@ O npm (npm, [2026?]) instala as dependências. São gerados um arquivo **AppImag
 QuizGame/
 ├── README.md              # Este documento
 ├── spec.md                # Especificação técnica
+├── docs/                  # Documentos de desenvolvimento
+│   ├── historico-desenvolvimento.md  # Marcos e tarefas concluídas
+│   └── superpowers/       # Especificações e planos
+├── Caixas3D/              # Modelos das caixas para impressão 3D
 ├── Arduino/               # Firmware
 │   ├── src/main.cpp       # Interrupções, estados, animações e serial
 │   ├── include/anel.h     # Lógica do anel e leitura dos comandos
@@ -260,12 +267,18 @@ npm start
 
 No aplicativo, use `F2` para conectar os botões (ou escolher a simulação), `F3` para abrir um arquivo de perguntas e `F5` para iniciar. No Linux, o usuário precisa estar no grupo `dialout` para acessar a placa.
 
-### 3. Gerar os executáveis
+### 3. Gerar os pacotes de distribuição
 ```bash
 cd AppDesktop
 npm run dist
 ```
-Os arquivos são criados em `AppDesktop/dist/`. Veja os detalhes no [README do aplicativo](AppDesktop/README.md).
+São criados o AppImage do Linux e o ZIP do Windows em `AppDesktop/dist/`. Para gerar só um deles, use `npm run dist:linux` ou `npm run dist:win`. Veja os detalhes no [README do aplicativo](AppDesktop/README.md).
+
+---
+
+## 🗒️ Histórico de desenvolvimento
+
+Os marcos do projeto e as tarefas concluídas estão no [histórico de desenvolvimento](docs/historico-desenvolvimento.md).
 
 ---
 
