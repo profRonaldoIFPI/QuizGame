@@ -127,6 +127,8 @@ A placa Arduino UNO R3 é baseada no microcontrolador ATmega328P (Arduino, 2026)
 | Botão 2 / LED 2 | `2` / `3` |
 | Entrada de dados do anel (DIN) | `6` |
 
+As [caixas impressas em 3D](Caixas3D/README.md) dos botões são um *remix*, feito com o OpenSCAD, do modelo *Arcade Button Box* (Gesichtsschnitzel, [2026?]). Na caixa do controlador (Arduino), foram aproveitados apenas os mesmos raios dos cantos, para formar um conjunto.
+
 ### 2. Firmware (programa gravado no Arduino)
 
 | Tecnologia | Versão | Uso no projeto |
@@ -288,6 +290,8 @@ ELECTRON. **Context isolation**. [*S. l.*]: OpenJS Foundation, [2026?]a. Dispon�
 ELECTRON. **Process model**. [*S. l.*]: OpenJS Foundation, [2026?]b. Disponível em: https://www.electronjs.org/docs/latest/tutorial/process-model. Acesso em: 26 nov. 2026.
 
 ELECTRON-BUILDER. **electron-builder**. [*S. l.*], [2026?]. Disponível em: https://www.electron.build/. Acesso em: 26 nov. 2026.
+
+GESICHTSSCHNITZEL. **Arcade button box**. [*S. l.*]: MakerWorld, [2026?]. Disponível em: https://makerworld.com/pt/models/2773704-arcade-button-box?from=search#profileId-3081542. Acesso em: 27 nov. 2026.
 
 MDN WEB DOCS. **Canvas API**. [*S. l.*]: Mozilla, [2026?]a. Disponível em: https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API. Acesso em: 26 nov. 2026.
 
