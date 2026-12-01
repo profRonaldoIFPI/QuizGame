@@ -2,6 +2,13 @@
 
 Projeto desenvolvido na disciplina de **Tópicos Especiais em Inovação (TEI 4301_2026)** do Instituto Federal do Piauí (IFPI).
 
+<table>
+  <tr>
+    <td align="center"><img src="QuizGame_v1.jpeg" width="600" alt="Prototipo do Quiz Game"></td>
+    <td align="center"><img src="QuizGame_tela.png" width="400" alt="Tela da aplicação Quiz Game"></td>
+  </tr>
+</table>
+
 ---
 
 ## 📝 Resumo
