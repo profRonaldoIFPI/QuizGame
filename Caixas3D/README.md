@@ -19,3 +19,5 @@ Do modelo original acima, foram aproveitados apenas os mesmos raios dos cantos, 
 | :--- | :--- | :--- |
 | Corpo | [controller_box_body.scad](controller_box_body.scad) | [STL](controller_box_body.stl) |
 | Tampa | [controller_box_lid.scad](controller_box_lid.scad) | [STL](controller_box_lid.stl) |
+| Lente do anel de LED (v1 — farol / Fresnel) | [controller_led_lens.scad](controller_led_lens.scad) | [STL](controller_led_lens.stl) |
+| Lente do anel de LED (v2 — ondas circulares / gota d'água) | [controller_led_lens_v2.scad](controller_led_lens_v2.scad) | [STL](controller_led_lens_v2.stl) |
